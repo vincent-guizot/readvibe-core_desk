@@ -43,6 +43,9 @@ dan batas bukti tersedia di [QA Report](QA_REPORT.md).
 Hasil pengujian browser dan perbaikan CRUD terbaru tersedia di
 [Browser QA Report](BROWSER_QA_REPORT.md).
 
+Inventaris fitur API dan audit kelengkapan terbaru tersedia di
+[Feature Audit](FEATURE_AUDIT.md).
+
 ### Profil, akun dan privasi ulasan
 
 | Endpoint | Kontrak | Table yang digunakan |
@@ -101,6 +104,12 @@ GOOGLE_BOOKS_API_KEY=your_google_books_api_key_here
 kosong dinormalisasi menjadi `null`. Dimensi kosong/null menghapus nilai;
 field yang dihilangkan pada update tidak mengubah nilai lama.
 Metadata ikut dikembalikan pada GET daftar/detail buku.
+
+Pembuatan dan pembaruan buku beserta relasi mood memakai satu transaksi.
+`moodIds` opsional berupa array ID positif yang unik, dengan ID angka atau
+string numerik. Semua ID harus mengacu ke mood yang ada; array kosong pada
+update menghapus relasi. Kegagalan penulisan membatalkan perubahan buku dan
+seluruh relasinya, sehingga metadata atau mood lama tidak hilang sebagian.
 
 Alur tetap `routes → validator → controller → service → Sequelize model`.
 `book.metadata.js` menangani validasi dan normalisasi field metadata.
