@@ -125,7 +125,7 @@ export default function AppRoutes(props) {
           <Route
             key={resource}
             path={`/${resource}`}
-            element={guarded(<CatalogList resource={resource} />)}
+            element={guarded(<CatalogList key={resource} resource={resource} />)}
           />
         ))}
         {['authors', 'categories', 'moods'].flatMap((resource) =>

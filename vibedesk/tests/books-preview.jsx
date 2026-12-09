@@ -124,6 +124,7 @@ const overview = () => ({
   recentBooks: collections.books,
 });
 const coverUrls = [];
+let deleteFailures = params.get('error') === 'delete' ? 1 : 0;
 window.addEventListener('pagehide', () =>
   coverUrls.forEach((url) => URL.revokeObjectURL(url)),
 );
@@ -142,6 +143,10 @@ http.defaults.adapter = async (config) => {
   };
   if (params.get('error') === 'api' && config.method === 'get')
     fail(503, 'Fixture service unavailable');
+  if (config.method === 'delete' && deleteFailures > 0) {
+    deleteFailures--;
+    fail(409, 'Penghapusan fixture ditolak.');
+  }
   if (url.pathname === '/api/books/covers') {
     const cover = URL.createObjectURL(config.data.get('cover'));
     coverUrls.push(cover);
