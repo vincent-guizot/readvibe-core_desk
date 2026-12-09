@@ -166,3 +166,92 @@ test('book-save failure preserves uploaded URL for a retry without a duplicate u
   assert.equal(uploads, 1);
   assert.equal(result.payload.image, url);
 });
+
+const resetSession = { type: 'workspace/resetWorkspace' };
+
+function deferred() {
+  let resolve;
+  let reject;
+  const promise = new Promise((done, fail) => { resolve = done; reject = fail; });
+  return { promise, resolve, reject };
+}
+
+test('session reset clears book details, mutation errors and cached uploaded covers', async () => {
+  const store = createStore({
+    getById: async () => ({ data: { id: 7, title: 'Previous staff book' } }),
+    create: async () => { throw new Error('Previous staff save error'); },
+    remove: async () => { throw new Error('Previous staff delete error'); },
+  });
+  const initial = store.getState().books;
+  await store.dispatch(fetchBook(7));
+  await store.dispatch(saveBook({ payload: {}, coverFile: {}, uploadedCoverUrl: 'https://example.test/previous-cover.webp' }));
+  await store.dispatch(deleteBook(7));
+  assert.ok(store.getState().books.detail.data);
+  assert.ok(store.getState().books.save.uploadedCoverUrl);
+  store.dispatch(resetSession);
+  assert.deepEqual(store.getState().books, initial);
+});
+
+for (const operation of ['detail', 'save', 'remove']) {
+  test(`late ${operation} success and failure cannot overwrite requests from a new session`, async () => {
+    for (const fail of [false, true]) {
+      const oldRequest = deferred();
+      const newRequest = deferred();
+      let calls = 0;
+      const method = { detail: 'getById', save: 'create', remove: 'remove' }[operation];
+      const store = createStore({ [method]: () => (++calls === 1 ? oldRequest.promise : newRequest.promise) });
+      const dispatchOperation = () => store.dispatch(operation === 'detail' ? fetchBook(7) : operation === 'save' ? saveBook({ payload: {} }) : deleteBook(7));
+      const oldResult = dispatchOperation();
+      store.dispatch(resetSession);
+      const currentResult = dispatchOperation();
+      assert.equal(calls, 2, 'new session must not remain blocked by previous mutation');
+      const currentState = store.getState().books;
+      if (fail) oldRequest.reject(new Error('Previous staff error'));
+      else oldRequest.resolve({ data: { id: 7, title: 'Previous staff response' } });
+      const stale = await oldResult;
+      assert.equal(stale.meta.requestStatus, 'rejected', 'old callers must not run success navigation or refresh');
+      assert.equal(stale.meta.staleSession, true, 'old failures must not show a toast in the new session');
+      assert.equal(stale.payload, null);
+      assert.deepEqual(store.getState().books, currentState);
+      newRequest.resolve({ data: { id: 8, title: 'New session response' } });
+      assert.equal((await currentResult).meta.requestStatus, 'fulfilled');
+      assert.equal(store.getState().books[operation].loading, false);
+    }
+  });
+}
+
+test('upload finishing after session reset does not create a book or retain its cover URL', async () => {
+  const upload = deferred();
+  let creates = 0;
+  const store = createStore({
+    uploadCover: () => upload.promise,
+    create: async () => { creates++; return { data: { id: 1 } }; },
+  });
+  const initial = store.getState().books;
+  const result = store.dispatch(saveBook({ payload: { title: 'Old session book' }, coverFile: { name: 'cover.png' } }));
+  store.dispatch(resetSession);
+  upload.resolve({ data: { url: 'https://example.test/old-session-cover.webp' } });
+  const stale = await result;
+  assert.equal(stale.meta.requestStatus, 'rejected');
+  assert.equal(stale.meta.staleSession, true);
+  assert.equal(stale.payload, null);
+  assert.equal(creates, 0);
+  assert.deepEqual(store.getState().books, initial);
+});
+
+test('late results leave the logged-out book state empty without a new request', async () => {
+  for (const operation of ['detail', 'save', 'remove']) {
+    for (const fail of [false, true]) {
+      const request = deferred();
+      const method = { detail: 'getById', save: 'create', remove: 'remove' }[operation];
+      const store = createStore({ [method]: () => request.promise });
+      const initial = store.getState().books;
+      const pending = store.dispatch(operation === 'detail' ? fetchBook(7) : operation === 'save' ? saveBook({ payload: {} }) : deleteBook(7));
+      store.dispatch(resetSession);
+      if (fail) request.reject(new Error('Old session error'));
+      else request.resolve({ data: { id: 7 } });
+      assert.equal((await pending).meta.staleSession, true);
+      assert.deepEqual(store.getState().books, initial);
+    }
+  }
+});
