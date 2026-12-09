@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import PageHeader from '../components/shared/PageHeader';
@@ -18,6 +19,11 @@ export default function BookEditPage({
   const mutation = useBookSave(id);
   const removing = useSelector((state) => state.books.remove.loading);
   const navigate = useNavigate();
+  const active = useRef(null);
+  useEffect(() => {
+    active.current = { id };
+    return () => { active.current = null; };
+  }, [id]);
   return (
     <div>
       <PageHeader
@@ -58,7 +64,10 @@ export default function BookEditPage({
           className="btn btn-outline-danger mt-4"
           disabled={mutation.loading || removing}
           onClick={async () => {
-            if (await onDeleteBook(id, detail.data.title)) navigate('/books');
+            const page = active.current;
+            if (await onDeleteBook(id, detail.data.title)) {
+              if (page && active.current === page) navigate('/books');
+            }
           }}
         >
           Hapus Buku

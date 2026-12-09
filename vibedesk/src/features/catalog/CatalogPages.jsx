@@ -19,7 +19,7 @@ export function CatalogList({ resource }) {
   const debounced = useDebouncedValue(search);
   const [sort, setSort] = useState('asc');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [deleteFailure, setDeleteFailure] = useState(null);
   const rows = (query.data || [])
     .filter((item) =>
       `${nameOf(item)} ${item.bio || item.description || ''}`
@@ -38,12 +38,12 @@ export function CatalogList({ resource }) {
     )
       return;
     setBusy(true);
-    setError('');
+    setDeleteFailure(null);
     try {
       await http.delete(`${config.endpoint}/${item.id}`);
       query.retry();
     } catch (err) {
-      setError(err.message);
+      setDeleteFailure({ item, message: err.message });
     } finally {
       setBusy(false);
     }
@@ -65,9 +65,9 @@ export function CatalogList({ resource }) {
         </div>
       )}
       <AsyncStatus
-        loading={query.loading}
-        error={query.error || error}
-        onRetry={query.retry}
+        loading={query.loading || busy}
+        error={query.error || deleteFailure?.message}
+        onRetry={query.error || !deleteFailure ? query.retry : () => remove(deleteFailure.item)}
       />
       <section className="card vd-card p-4">
         <div className="d-flex flex-wrap gap-3 mb-4">

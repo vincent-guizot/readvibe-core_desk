@@ -12,7 +12,7 @@ export function StaffList({ user }) {
   const [search, setSearch] = useState('');
   const term = useDebouncedValue(search).toLowerCase();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [deleteFailure, setDeleteFailure] = useState(null);
   const location = useLocation();
   const rows = (query.data || []).filter((item) =>
     `${item.username} ${item.email} ${item.profile?.fullname}`
@@ -22,12 +22,12 @@ export function StaffList({ user }) {
   async function remove(staff) {
     if (busy || !window.confirm(`Hapus akun staf ${staff.username}?`)) return;
     setBusy(true);
-    setError('');
+    setDeleteFailure(null);
     try {
       await http.delete(`/api/staff/${staff.id}`);
       query.retry();
     } catch (err) {
-      setError(err.message);
+      setDeleteFailure({ item: staff, message: err.message });
     } finally {
       setBusy(false);
     }
@@ -49,9 +49,9 @@ export function StaffList({ user }) {
         </div>
       )}
       <AsyncStatus
-        loading={query.loading}
-        error={query.error || error}
-        onRetry={query.retry}
+        loading={query.loading || busy}
+        error={query.error || deleteFailure?.message}
+        onRetry={query.error || !deleteFailure ? query.retry : () => remove(deleteFailure.item)}
       />
       <section className="card vd-card p-4 mb-4">
         <label className="form-label w-100">

@@ -90,7 +90,7 @@ export default function App() {
       setToast('Buku berhasil dihapus.');
       refresh();
       return true;
-    } else if (!result.meta.condition)
+    } else if (!result.meta.condition && !result.meta.staleSession)
       setToast(result.payload || 'Buku gagal dihapus.');
     return false;
   }
@@ -124,6 +124,8 @@ export default function App() {
         onDeleteBook={removeBook}
         onRefresh={refresh}
         onLoginSuccess={(token, user, remember) => {
+          dispatch(resetWorkspace());
+          setToast('');
           saveSession(token, user, remember);
           setSession({ token, user });
         }}
