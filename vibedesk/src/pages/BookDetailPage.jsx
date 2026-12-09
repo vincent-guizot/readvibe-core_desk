@@ -15,7 +15,6 @@ import Button from '../components/ui/Button';
 import BookCover from '../features/books/components/BookCover';
 import { useBookDetail } from '../features/books/useBookDetail';
 import { clearBookFeedback, deleteBook } from '../features/books/booksSlice';
-import { fetchResource } from '../features/workspace/workspaceSlice';
 
 const displayDate = (value) =>
   value ? new Date(value).toLocaleString('id-ID') : '—';
@@ -27,13 +26,13 @@ export default function BookDetailPage({ canManage }) {
   const navigate = useNavigate();
   const location = useLocation();
   const mutation = useSelector((state) => state.books.remove);
-  const active = useRef(true);
+  const active = useRef(null);
   const [section, setSection] = useState('overview');
   useEffect(() => {
-    active.current = true;
+    active.current = { id };
     dispatch(clearBookFeedback());
     return () => {
-      active.current = false;
+      active.current = null;
     };
   }, [dispatch, id]);
   const remove = async () => {
@@ -45,10 +44,10 @@ export default function BookDetailPage({ canManage }) {
       )
     )
       return;
+    const page = active.current;
     const result = await dispatch(deleteBook(id));
     if (deleteBook.fulfilled.match(result)) {
-      dispatch(fetchResource('books'));
-      if (active.current)
+      if (page && active.current === page)
         navigate('/books', {
           replace: true,
           state: { message: 'Buku berhasil dihapus.' },

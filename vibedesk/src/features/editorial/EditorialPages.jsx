@@ -14,7 +14,7 @@ export function EditorialList() {
   const [status, setStatus] = useState('');
   const [sort, setSort] = useState('weight');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [deleteFailure, setDeleteFailure] = useState(null);
   const location = useLocation();
   const rows = (query.data || [])
     .filter(
@@ -32,12 +32,12 @@ export function EditorialList() {
   async function remove(item) {
     if (busy || !window.confirm(`Hapus kurasi ${item.book?.title}?`)) return;
     setBusy(true);
-    setError('');
+    setDeleteFailure(null);
     try {
       await http.delete(`/api/editorial/${item.id}`);
       query.retry();
     } catch (err) {
-      setError(err.message);
+      setDeleteFailure({ item, message: err.message });
     } finally {
       setBusy(false);
     }
@@ -59,9 +59,9 @@ export function EditorialList() {
         </div>
       )}
       <AsyncStatus
-        loading={query.loading}
-        error={query.error || error}
-        onRetry={query.retry}
+        loading={query.loading || busy}
+        error={query.error || deleteFailure?.message}
+        onRetry={query.error || !deleteFailure ? query.retry : () => remove(deleteFailure.item)}
       />
       <section className="card vd-card p-4">
         <div className="d-flex flex-wrap gap-3 mb-4">

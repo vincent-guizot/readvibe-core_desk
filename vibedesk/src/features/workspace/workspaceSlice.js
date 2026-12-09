@@ -21,7 +21,15 @@ const initialState = Object.fromEntries(Object.keys(resourceEndpoints).map((key)
 const workspaceSlice = createSlice({
   name: 'workspace',
   initialState,
-  reducers: { resetWorkspace: () => initialState },
+  reducers: {
+    resetWorkspace: () => initialState,
+    invalidateBookResources: (state) => {
+      for (const key of ['books', 'dashboardData']) {
+        state[key].requestId = null;
+        state[key].loading = false;
+      }
+    },
+  },
   extraReducers: (builder) => {
     builder
       .addCase(fetchResource.pending, (state, action) => {
@@ -45,7 +53,11 @@ const workspaceSlice = createSlice({
   },
 });
 
-export const { resetWorkspace } = workspaceSlice.actions;
+export const { resetWorkspace, invalidateBookResources } = workspaceSlice.actions;
+export const refreshBookResources = () => (dispatch) => {
+  dispatch(invalidateBookResources());
+  return Promise.all(['books', 'dashboardData'].map((resource) => dispatch(fetchResource(resource))));
+};
 export const refreshWorkspace = () => (dispatch) => Promise.all(
   Object.keys(resourceEndpoints).map((resource) => dispatch(fetchResource(resource))),
 );
