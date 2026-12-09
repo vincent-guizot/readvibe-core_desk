@@ -117,7 +117,7 @@ export class ReadingService {
       reviewTitle,
       reviewVisibility,
       moodTag,
-      isSpoiler = false,
+      isSpoiler,
       finishDate = new Date(),
     } = payload;
 
@@ -143,7 +143,6 @@ export class ReadingService {
         moodTag: moodTag !== undefined ? moodTag : activity.moodTag,
         isSpoiler: isSpoiler !== undefined ? !!isSpoiler : activity.isSpoiler,
         finishDate: finishDate || new Date(),
-        moderationStatus: 'Approved',
       });
     } else {
       activity = await db.reading_activity.create({

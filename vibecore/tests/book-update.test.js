@@ -7,6 +7,7 @@ const loadModule = require('./helpers/load-module');
 function loadService(book) {
   const filename = path.join(__dirname, '../src/modules/books/book.service.js');
   const models = {
+    sequelize: { transaction: async (run) => run({ LOCK: { UPDATE: 'UPDATE' } }) },
     book: {
       findByPk: async () => book,
       create: async (payload) => { Object.assign(book, payload); return book; },
