@@ -5,6 +5,12 @@ import { ErrorCodes } from '../../contracts/error-codes';
 import { buildPaginationMeta } from '../../utils/pagination';
 import { normalizeBookMetadata } from './book.metadata';
 
+async function validateMoodReferences(moodIds, transaction) {
+  if (!moodIds?.length) return;
+  const count = await db.mood_tag.count({ where: { id: { [Op.in]: moodIds } }, transaction });
+  if (count !== moodIds.length) throw AppError.badRequest('Salah satu mood tag tidak ditemukan.');
+}
+
 export class BookService {
   static async list({ search, genreId, authorId, mood, moodId, stock, sort = 'newest', googleBooksId, page = 1, limit = 20 }) {
     page = Math.max(1, parseInt(page, 10) || 1);
@@ -58,8 +64,9 @@ export class BookService {
     return { books, meta };
   }
 
-  static async getById(id) {
+  static async getById(id, transaction) {
     const book = await db.book.findByPk(id, {
+      transaction,
       include: [
         { model: db.author, as: 'author' },
         { model: db.genre, as: 'genre' },
@@ -94,137 +101,143 @@ export class BookService {
   }
 
   static async create(payload, userId) {
-    const {
-      title,
-      description,
-      year,
-      page,
-      stock = 1,
-      price = 0,
-      image,
-      isbn,
-      googleBooksId,
-      previewLink,
-      embeddable = false,
-      authorId,
-      genreId,
-      moodIds = [],
-    } = payload;
+    return db.sequelize.transaction(async (transaction) => {
+      const {
+        title,
+        description,
+        year,
+        page,
+        stock = 1,
+        price = 0,
+        image,
+        isbn,
+        googleBooksId,
+        previewLink,
+        embeddable = false,
+        authorId,
+        genreId,
+        moodIds = [],
+      } = payload;
 
-    if (isbn) {
-      const existing = await db.book.findOne({ where: { isbn } });
-      if (existing) {
-        throw AppError.conflict(
-          `Buku dengan ISBN ${isbn} sudah terdaftar: "${existing.title}"`,
-          ErrorCodes.RESOURCE_ALREADY_EXISTS
-        );
+      if (isbn) {
+        const existing = await db.book.findOne({ where: { isbn }, transaction });
+        if (existing) {
+          throw AppError.conflict(
+            `Buku dengan ISBN ${isbn} sudah terdaftar: "${existing.title}"`,
+            ErrorCodes.RESOURCE_ALREADY_EXISTS
+          );
+        }
       }
-    }
 
-    if (googleBooksId) {
-      const existing = await db.book.findOne({ where: { googleBooksId } });
-      if (existing) {
-        throw AppError.conflict(
-          `Buku dari Google Books ini sudah terdaftar: "${existing.title}"`,
-          ErrorCodes.RESOURCE_ALREADY_EXISTS
-        );
+      if (googleBooksId) {
+        const existing = await db.book.findOne({ where: { googleBooksId }, transaction });
+        if (existing) {
+          throw AppError.conflict(
+            `Buku dari Google Books ini sudah terdaftar: "${existing.title}"`,
+            ErrorCodes.RESOURCE_ALREADY_EXISTS
+          );
+        }
       }
-    }
 
-    const book = await db.book.create({
-      ...normalizeBookMetadata(payload),
-      title,
-      description,
-      year: year ? parseInt(year, 10) : null,
-      page: page ? parseInt(page, 10) : null,
-      stock: stock !== undefined && stock !== null && stock !== '' ? parseInt(stock, 10) : 1,
-      price: price !== undefined && price !== null && price !== '' ? parseInt(price, 10) : 0,
-      image,
-      isbn,
-      googleBooksId,
-      previewLink,
-      embeddable: !!embeddable,
-      authorId: authorId ? parseInt(authorId, 10) : null,
-      genreId: genreId ? parseInt(genreId, 10) : null,
-      userId: userId || null,
-      status: parseInt(stock, 10) > 0 ? 'Available' : 'Out of Stock',
+      await validateMoodReferences(moodIds, transaction);
+      const book = await db.book.create({
+        ...normalizeBookMetadata(payload),
+        title,
+        description,
+        year: year ? parseInt(year, 10) : null,
+        page: page ? parseInt(page, 10) : null,
+        stock: stock !== undefined && stock !== null && stock !== '' ? parseInt(stock, 10) : 1,
+        price: price !== undefined && price !== null && price !== '' ? parseInt(price, 10) : 0,
+        image,
+        isbn,
+        googleBooksId,
+        previewLink,
+        embeddable: !!embeddable,
+        authorId: authorId ? parseInt(authorId, 10) : null,
+        genreId: genreId ? parseInt(genreId, 10) : null,
+        userId: userId || null,
+        status: parseInt(stock, 10) > 0 ? 'Available' : 'Out of Stock',
+      }, { transaction });
+
+      if (Array.isArray(moodIds) && moodIds.length > 0) {
+        for (const moodId of moodIds) {
+          await db.book_mood.create({
+            bookId: book.id,
+            moodTagId: moodId,
+          }, { transaction });
+        }
+      }
+
+      return await this.getById(book.id, transaction);
     });
-
-    if (Array.isArray(moodIds) && moodIds.length > 0) {
-      for (const moodId of moodIds) {
-        await db.book_mood.create({
-          bookId: book.id,
-          moodTagId: moodId,
-        });
-      }
-    }
-
-    return await this.getById(book.id);
   }
 
   static async update(id, payload) {
-    const book = await db.book.findByPk(id);
-    if (!book) {
-      throw AppError.notFound('Buku tidak ditemukan.', ErrorCodes.NOT_FOUND);
-    }
-
-    const {
-      title,
-      description,
-      year,
-      page,
-      stock,
-      price,
-      image,
-      isbn,
-      googleBooksId,
-      previewLink,
-      embeddable,
-      authorId,
-      genreId,
-      moodIds,
-    } = payload;
-
-    if (isbn && isbn !== book.isbn) {
-      const existing = await db.book.findOne({ where: { isbn } });
-      if (existing && existing.id !== book.id) {
-        throw AppError.conflict(`ISBN ${isbn} sudah digunakan oleh buku lain.`, ErrorCodes.RESOURCE_ALREADY_EXISTS);
+    return db.sequelize.transaction(async (transaction) => {
+      const book = await db.book.findByPk(id, { transaction, lock: transaction.LOCK.UPDATE });
+      if (!book) {
+        throw AppError.notFound('Buku tidak ditemukan.', ErrorCodes.NOT_FOUND);
       }
-    }
 
-    if (googleBooksId && googleBooksId !== book.googleBooksId) {
-      const existing = await db.book.findOne({ where: { googleBooksId } });
-      if (existing && existing.id !== book.id) {
-        throw AppError.conflict('Google Books ID sudah digunakan oleh buku lain.', ErrorCodes.RESOURCE_ALREADY_EXISTS);
+      const {
+        title,
+        description,
+        year,
+        page,
+        stock,
+        price,
+        image,
+        isbn,
+        googleBooksId,
+        previewLink,
+        embeddable,
+        authorId,
+        genreId,
+        moodIds,
+      } = payload;
+
+      if (isbn && isbn !== book.isbn) {
+        const existing = await db.book.findOne({ where: { isbn }, transaction });
+        if (existing && existing.id !== book.id) {
+          throw AppError.conflict(`ISBN ${isbn} sudah digunakan oleh buku lain.`, ErrorCodes.RESOURCE_ALREADY_EXISTS);
+        }
       }
-    }
 
-    await book.update({
-      ...normalizeBookMetadata(payload),
-      title: title !== undefined ? title : book.title,
-      description: description !== undefined ? description : book.description,
-      year: year !== undefined ? (year === null ? null : parseInt(year, 10)) : book.year,
-      page: page !== undefined ? (page === null ? null : parseInt(page, 10)) : book.page,
-      stock: stock !== undefined ? parseInt(stock, 10) : book.stock,
-      price: price !== undefined ? parseInt(price, 10) : book.price,
-      image: image !== undefined ? image : book.image,
-      isbn: isbn !== undefined ? isbn : book.isbn,
-      googleBooksId: googleBooksId !== undefined ? googleBooksId : book.googleBooksId,
-      previewLink: previewLink !== undefined ? previewLink : book.previewLink,
-      embeddable: embeddable !== undefined ? !!embeddable : book.embeddable,
-      authorId: authorId !== undefined ? (authorId ? parseInt(authorId, 10) : null) : book.authorId,
-      genreId: genreId !== undefined ? (genreId ? parseInt(genreId, 10) : null) : book.genreId,
-      status: (stock !== undefined ? parseInt(stock, 10) : book.stock) > 0 ? 'Available' : 'Out of Stock',
+      if (googleBooksId && googleBooksId !== book.googleBooksId) {
+        const existing = await db.book.findOne({ where: { googleBooksId }, transaction });
+        if (existing && existing.id !== book.id) {
+          throw AppError.conflict('Google Books ID sudah digunakan oleh buku lain.', ErrorCodes.RESOURCE_ALREADY_EXISTS);
+        }
+      }
+
+      await validateMoodReferences(moodIds, transaction);
+      await book.update({
+        ...normalizeBookMetadata(payload),
+        title: title !== undefined ? title : book.title,
+        description: description !== undefined ? description : book.description,
+        year: year !== undefined ? (year === null ? null : parseInt(year, 10)) : book.year,
+        page: page !== undefined ? (page === null ? null : parseInt(page, 10)) : book.page,
+        stock: stock !== undefined ? parseInt(stock, 10) : book.stock,
+        price: price !== undefined ? parseInt(price, 10) : book.price,
+        image: image !== undefined ? image : book.image,
+        isbn: isbn !== undefined ? isbn : book.isbn,
+        googleBooksId: googleBooksId !== undefined ? googleBooksId : book.googleBooksId,
+        previewLink: previewLink !== undefined ? previewLink : book.previewLink,
+        embeddable: embeddable !== undefined ? !!embeddable : book.embeddable,
+        authorId: authorId !== undefined ? (authorId ? parseInt(authorId, 10) : null) : book.authorId,
+        genreId: genreId !== undefined ? (genreId ? parseInt(genreId, 10) : null) : book.genreId,
+        status: (stock !== undefined ? parseInt(stock, 10) : book.stock) > 0 ? 'Available' : 'Out of Stock',
+      }, { transaction });
+
+      if (Array.isArray(moodIds)) {
+        await db.book_mood.destroy({ where: { bookId: book.id }, transaction });
+        for (const moodId of moodIds) {
+          await db.book_mood.create({ bookId: book.id, moodTagId: moodId }, { transaction });
+        }
+      }
+
+      return await this.getById(book.id, transaction);
     });
-
-    if (Array.isArray(moodIds)) {
-      await db.book_mood.destroy({ where: { bookId: book.id } });
-      for (const moodId of moodIds) {
-        await db.book_mood.create({ bookId: book.id, moodTagId: moodId });
-      }
-    }
-
-    return await this.getById(book.id);
   }
 
   static async delete(id) {

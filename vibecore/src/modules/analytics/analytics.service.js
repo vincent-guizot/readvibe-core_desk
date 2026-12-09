@@ -69,7 +69,12 @@ export class AnalyticsService {
         : '"demand" DESC, b.id ASC';
     const rows = await select(
       `SELECT b.id, b.title, b.image, b.stock, b."genreId", g.name AS category,
-      COUNT(w.id)::integer AS demand, GREATEST(COUNT(w.id) - COALESCE(b.stock, 0), 0)::integer AS "stockDeficit"
+      COUNT(w.id)::integer AS demand, GREATEST(COUNT(w.id) - COALESCE(b.stock, 0), 0)::integer AS "stockDeficit",
+      jsonb_build_object(
+        'High', COUNT(w.id) FILTER (WHERE w.priority = 'High'),
+        'Medium', COUNT(w.id) FILTER (WHERE w.priority = 'Medium'),
+        'Low', COUNT(w.id) FILTER (WHERE w.priority = 'Low')
+      ) AS "priorityBreakdown"
       FROM wishlists w JOIN books b ON b.id = w."bookId" LEFT JOIN genres g ON g.id = b."genreId"
       WHERE (:since::timestamptz IS NULL OR w."createdAt" >= :since)
         AND (:genreId::integer IS NULL OR b."genreId" = :genreId)
@@ -81,6 +86,9 @@ export class AnalyticsService {
       totalDemand: rows.reduce((sum, row) => sum + row.demand, 0),
       requestedBooks: rows.length,
       stockDeficit: rows.reduce((sum, row) => sum + row.stockDeficit, 0),
+      priorityBreakdown: Object.fromEntries(['High', 'Medium', 'Low'].map((priority) => [
+        priority, rows.reduce((sum, row) => sum + row.priorityBreakdown[priority], 0),
+      ])),
     };
   }
 
