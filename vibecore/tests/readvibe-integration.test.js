@@ -6,6 +6,7 @@ const toolkit = require('../../readvibe/node_modules/@reduxjs/toolkit');
 const frontend = (file) => path.join(__dirname, '../../readvibe/src', file);
 
 function loadReader(http, globals = {}) {
+  const session = load(frontend('services/session.js'), { '../constants': { STORAGE_KEYS: { TOKEN: 'readvibe_token', USER: 'readvibe_user' } } }, globals);
   const api = load(frontend('services/reader.api.js'), { './http': http });
   const imports = { '@reduxjs/toolkit': toolkit, '../../services/http': http, '../../services/reader.api': api };
   const reading = load(frontend('redux/slices/readingSlice.js'), imports);
@@ -14,7 +15,7 @@ function loadReader(http, globals = {}) {
   const ui = load(frontend('redux/slices/uiSlice.js'), { '@reduxjs/toolkit': toolkit }, globals);
   const auth = load(frontend('redux/slices/authSlice.js'), {
     '@reduxjs/toolkit': toolkit,
-    '../../constants': { STORAGE_KEYS: { TOKEN: 'readvibe_token', USER: 'readvibe_user' } },
+    '../../services/session': session,
   }, globals);
   const store = toolkit.configureStore({ reducer: {
     reading: reading.default, wishlist: wishlist.default, books: books.default,

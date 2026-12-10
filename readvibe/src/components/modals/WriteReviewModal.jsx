@@ -1,10 +1,16 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { loginHref } from '@/services/auth-navigation';
+import { useAuth } from '@/hooks';
 import { AiFillStar, AiOutlineStar, AiOutlineClose } from 'react-icons/ai';
 import { readVibeStore } from '../../lib/store';
 
 export default function WriteReviewModal({ book, isOpen, onClose, onReviewAdded }) {
+  const router = useRouter();
+  const { isAuthenticated } = useAuth();
+  const bookId = book?.id;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [rating, setRating] = useState(5);
@@ -13,7 +19,10 @@ export default function WriteReviewModal({ book, isOpen, onClose, onReviewAdded 
   const [content, setContent] = useState('');
   const [isSpoiler, setIsSpoiler] = useState(false);
 
-  if (!isOpen || !book) return null;
+  useEffect(() => {
+    if (isOpen && bookId && !isAuthenticated) router.replace(loginHref(`/books/${bookId}?tab=reviews&action=review`));
+  }, [isOpen, bookId, isAuthenticated, router]);
+  if (!isOpen || !book || !isAuthenticated) return null;
 
   const moodOptions = [
     'Cozy',
@@ -28,6 +37,7 @@ export default function WriteReviewModal({ book, isOpen, onClose, onReviewAdded 
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (saving) return;
     setSaving(true);
     setError('');
     try {
@@ -46,6 +56,9 @@ export default function WriteReviewModal({ book, isOpen, onClose, onReviewAdded 
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Review: ${book.title}`}
       className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center px-3"
       style={{ backgroundColor: 'rgba(43, 19, 44, 0.65)', backdropFilter: 'blur(4px)', zIndex: 1060 }}
     >
@@ -64,6 +77,7 @@ export default function WriteReviewModal({ book, isOpen, onClose, onReviewAdded 
           </div>
           <button
             type="button"
+            aria-label="Close review"
             className="btn btn-sm btn-light rounded-circle p-2 text-muted"
             onClick={onClose}
           >

@@ -1,0 +1,95 @@
+.rv-shelf-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+}
+
+.rv-shelf-controls {
+  display: flex;
+  flex: 0 1 560px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  max-width: 100%;
+  margin-left: auto;
+}
+
+.rv-shelf-search {
+  flex: 1 1 220px;
+  min-width: 180px;
+  max-width: 320px;
+  min-height: 40px;
+}
+
+.rv-shelf-sort {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.rv-shelf-sort label {
+  white-space: nowrap;
+}
+
+.rv-shelf-controls .rv-shelf-select {
+  width: auto;
+  min-width: 180px;
+  max-width: 100%;
+  min-height: 40px;
+  padding: 0.5rem 2.5rem 0.5rem 1rem;
+  font-size: 0.875rem;
+}
+
+.rv-shelf-controls .rv-shelf-mood {
+  min-width: 150px;
+}
+
+.rv-shelf-view {
+  flex-shrink: 0;
+}
+
+.rv-shelf-view .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  min-height: 40px;
+}
+
+@media (max-width: 575.98px) {
+  .rv-shelf-controls {
+    flex-basis: 100%;
+    width: 100%;
+  }
+
+  .rv-shelf-search {
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  .rv-shelf-sort {
+    width: 100%;
+  }
+
+  .rv-shelf-sort .rv-shelf-select {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .rv-shelf-finished-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rv-shelf-finished-controls .rv-shelf-select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .rv-shelf-view {
+    justify-self: end;
+  }
+}
