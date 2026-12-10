@@ -3,6 +3,7 @@
 @import "./animations.css";
 @import "./components.css";
 @import "./auth.css";
+@import "./reading-shelf.css";
 
 /* Base Body Styles */
 body {

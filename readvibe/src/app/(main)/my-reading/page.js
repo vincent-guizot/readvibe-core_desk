@@ -182,9 +182,9 @@ export default function MyReadingPage() {
       </div>
 
       {/* Tabs and Controls */}
-      <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+      <div className="rv-shelf-toolbar mb-4">
         {/* Tabs */}
-        <div className="d-flex align-items-center gap-4">
+        <div className="d-flex flex-wrap align-items-center gap-4">
           <button
             type="button"
             className="btn btn-link p-0 text-decoration-none fw-bold"
@@ -206,29 +206,29 @@ export default function MyReadingPage() {
         </div>
 
         {/* Right Search & Sort */}
-        <div className="d-flex align-items-center gap-2">
+        <div className="rv-shelf-controls">
           <div
-            className="input-group input-group-sm rounded-pill bg-white border px-2 py-1"
-            style={{ maxWidth: '240px' }}
+            className="rv-shelf-search d-flex align-items-center gap-2 rounded-pill bg-white border px-3"
           >
-            <span className="input-group-text bg-transparent border-0 text-muted p-0 me-1">
-              <AiOutlineSearch size={14} />
+            <span className="text-muted d-flex flex-shrink-0" aria-hidden="true">
+              <AiOutlineSearch size={16} />
             </span>
             <input
               type="text"
+              aria-label="Search your shelf"
               className="form-control bg-transparent border-0 shadow-none p-0 small"
               placeholder="Search your shelf..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              style={{ fontSize: '12px' }}
+              style={{ fontSize: '14px', minWidth: 0 }}
             />
           </div>
 
-          <div className="d-flex align-items-center gap-1.5 text-muted small" style={{ fontSize: '12px' }}>
-            <span>Sort by</span>
+          <div className="rv-shelf-sort text-muted small">
+            <label htmlFor="my-reading-sort">Sort by</label>
             <select
-              className="form-select form-select-sm border bg-white rounded-pill py-1 px-2"
-              style={{ fontSize: '12px', width: 'auto' }}
+              id="my-reading-sort"
+              className="form-select rv-shelf-select border bg-white rounded-pill"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
             >

@@ -233,9 +233,9 @@ export default function FinishedReadsPage() {
       </div>
 
       {/* Tabs and Controls */}
-      <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+      <div className="rv-shelf-toolbar mb-4">
         {/* Tabs */}
-        <div className="d-flex align-items-center gap-4">
+        <div className="d-flex flex-wrap align-items-center gap-4">
           <Link
             href="/my-reading"
             className="text-decoration-none text-muted fw-semibold"
@@ -257,10 +257,10 @@ export default function FinishedReadsPage() {
         </div>
 
         {/* Right dropdowns & View Toggles */}
-        <div className="d-flex align-items-center gap-2">
+        <div className="rv-shelf-controls rv-shelf-finished-controls">
           <select
-            className="form-select form-select-sm border bg-white rounded-pill py-1 px-3 shadow-xs"
-            style={{ fontSize: '12px', width: 'auto' }}
+            className="form-select rv-shelf-select rv-shelf-mood border bg-white rounded-pill shadow-xs"
+            aria-label="Filter finished reads by mood"
             value={selectedMoodFilter}
             onChange={(e) => {
               setSelectedMoodFilter(e.target.value);
@@ -275,8 +275,8 @@ export default function FinishedReadsPage() {
           </select>
 
           <select
-            className="form-select form-select-sm border bg-white rounded-pill py-1 px-3 shadow-xs"
-            style={{ fontSize: '12px', width: 'auto' }}
+            className="form-select rv-shelf-select border bg-white rounded-pill shadow-xs"
+            aria-label="Sort finished reads"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
           >
@@ -285,7 +285,7 @@ export default function FinishedReadsPage() {
             <option value="title">Title (A-Z)</option>
           </select>
 
-          <div className="btn-group shadow-xs" role="group">
+          <div className="btn-group rv-shelf-view shadow-xs" role="group" aria-label="Finished reads view">
             <button
               type="button"
               onClick={() => setLayoutMode('grid')}
@@ -296,6 +296,8 @@ export default function FinishedReadsPage() {
                 backgroundColor: layoutMode === 'grid' ? 'var(--rv-ink-plum)' : '#FFFFFF',
               }}
               title="Grid View"
+              aria-label="Grid View"
+              aria-pressed={layoutMode === 'grid'}
             >
               <AiOutlineAppstore size={16} />
             </button>
@@ -309,6 +311,8 @@ export default function FinishedReadsPage() {
                 backgroundColor: layoutMode === 'list' ? 'var(--rv-ink-plum)' : '#FFFFFF',
               }}
               title="List View"
+              aria-label="List View"
+              aria-pressed={layoutMode === 'list'}
             >
               <AiOutlineBars size={16} />
             </button>
@@ -599,7 +603,7 @@ export default function FinishedReadsPage() {
 
               {/* Keepsake Dynamic Card */}
               <div className="card border-0 shadow-sm rounded-3 p-3 bg-white mb-3">
-                <div className="d-flex gap-2.5 align-items-center mb-2">
+                <div className="d-flex gap-3 align-items-center mb-2">
                   <img
                     src={latestRead.coverUrl}
                     alt={latestRead.title}
