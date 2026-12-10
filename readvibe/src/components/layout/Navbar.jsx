@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { loginHref } from '@/services/auth-navigation';
 import {
   AiOutlineSearch,
   AiOutlineBell,
@@ -304,7 +305,7 @@ export default function Navbar() {
             </div>
           ) : (
             <div className="d-flex align-items-center gap-2">
-              <Link href="/login" className="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold">
+              <Link href={loginHref(pathname)} className="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold">
                 Sign In
               </Link>
               <Link href="/register" className="btn btn-sm btn-rv-plum rounded-pill px-3 fw-semibold d-none d-sm-inline-flex">

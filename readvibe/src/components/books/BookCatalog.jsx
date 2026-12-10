@@ -1,4 +1,5 @@
 'use client';
+import { loginHref } from '@/services/auth-navigation';
 
 import React, { useState } from 'react';
 import Link from 'next/link';
@@ -60,7 +61,7 @@ export default function BookCatalog({ discover = false }) {
   };
 
   const toggleBookmark = async (book) => {
-    if (!isAuthenticated) { router.push('/login'); return; }
+    if (!isAuthenticated) { router.push(loginHref(`/books/${book.id}?action=wishlist`)); return; }
     setActionError('');
     const result = await toggleWishlist(book.id, 'Medium', 'Saved from catalog');
     if (result.error) setActionError(result.error.message);

@@ -1,6 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { loginHref } from '@/services/auth-navigation';
 import {
   AiOutlineClose,
   AiOutlineCheck,
@@ -8,7 +10,7 @@ import {
   AiOutlineInfoCircle
 } from 'react-icons/ai';
 import { BsBookmark, BsBookmarkFill } from 'react-icons/bs';
-import { useWishlist } from '@/hooks';
+import { useAuth, useWishlist } from '@/hooks';
 
 function WishlistForm({ book, isOpen, onClose, onSaved }) {
   const { addWishlist, status: saveStatus, error: saveError } = useWishlist();
@@ -21,6 +23,7 @@ function WishlistForm({ book, isOpen, onClose, onSaved }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (saveStatus === 'loading') return;
     const result = await addWishlist({
       bookId: book.id,
       priority,
@@ -41,6 +44,9 @@ function WishlistForm({ book, isOpen, onClose, onSaved }) {
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="wishlist-modal-title"
       className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center p-3"
       style={{ backgroundColor: 'rgba(30, 20, 32, 0.65)', backdropFilter: 'blur(5px)', zIndex: 1060 }}
     >
@@ -50,12 +56,12 @@ function WishlistForm({ book, isOpen, onClose, onSaved }) {
       >
         {/* Header */}
         <div className="d-flex align-items-center justify-content-between px-4 py-3 border-bottom bg-white">
-          <div className="d-flex align-items-center gap-2.5">
-            <span style={{ color: '#D96B50', fontSize: '22px' }}>
-              <BsBookmarkFill />
+          <div className="d-flex align-items-center gap-3">
+            <span className="d-inline-flex align-items-center justify-content-center flex-shrink-0" style={{ color: '#D96B50', width: 32, height: 32 }}>
+              <BsBookmarkFill size={24} aria-hidden="true" />
             </span>
             <div>
-              <h4 className="mb-0 fw-bold" style={{ fontFamily: 'var(--font-editorial)', color: 'var(--rv-ink-plum)' }}>
+              <h4 id="wishlist-modal-title" className="mb-0 fw-bold" style={{ fontFamily: 'var(--font-editorial)', color: 'var(--rv-ink-plum)' }}>
                 Add to your wishlist
               </h4>
               <p className="text-muted small mb-0">
@@ -302,10 +308,10 @@ function WishlistForm({ book, isOpen, onClose, onSaved }) {
               disabled={saveStatus === 'loading'}
               type="submit"
               form="wishlistForm"
-              className="btn btn-sm text-white rounded-pill px-4 py-1.5 fw-bold shadow-sm d-inline-flex align-items-center gap-1.5"
+              className="btn btn-sm text-white rounded-pill px-4 py-2 fw-bold shadow-sm d-inline-flex align-items-center justify-content-center gap-2"
               style={{ backgroundColor: '#D96B50' }}
             >
-              <BsBookmarkFill size={13} /> Add to Wishlist
+              <BsBookmarkFill size={15} className="flex-shrink-0" aria-hidden="true" /><span>{saveStatus === 'loading' ? 'Saving…' : 'Add to Wishlist'}</span>
             </button>
           </div>
         </div>
@@ -315,6 +321,12 @@ function WishlistForm({ book, isOpen, onClose, onSaved }) {
 }
 
 export default function AddToWishlistModal(props) {
-  if (!props.isOpen || !props.book) return null;
+  const bookId = props.book?.id;
+  const router = useRouter();
+  const { isAuthenticated } = useAuth();
+  useEffect(() => {
+    if (props.isOpen && bookId && !isAuthenticated) router.replace(loginHref(`/books/${bookId}?action=wishlist`));
+  }, [props.isOpen, bookId, isAuthenticated, router]);
+  if (!props.isOpen || !props.book || !isAuthenticated) return null;
   return <WishlistForm key={props.book.id} {...props} />;
 }

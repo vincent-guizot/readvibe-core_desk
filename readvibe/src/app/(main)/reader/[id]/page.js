@@ -1,4 +1,5 @@
 'use client';
+import { loginHref } from '@/services/auth-navigation';
 
 import { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -335,7 +336,7 @@ export default function ReaderPage() {
           <h2 className="h5 fw-bold mb-3">Your reading progress</h2>
           {!isAuthenticated ? (
             <Link
-              href="/login"
+              href={loginHref(`/reader/${book.id}`)}
               className="fw-semibold text-decoration-none"
               style={{ color: currentTheme.plum }}
             >

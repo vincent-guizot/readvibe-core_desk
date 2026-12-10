@@ -1,4 +1,5 @@
 'use client';
+import { loginHref } from '@/services/auth-navigation';
 
 import React, { useState, useRef, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -25,7 +26,7 @@ function VibeCardContent() {
   const { user } = useAuth();
   const readingList = [...finishedReads, ...currentReading];
   const initialIndex = bookIdParam ? readingList.findIndex((record) => String(record.bookId) === String(bookIdParam)) : 0;
-  if (!user) return <div className="container py-5"><Link href="/login">Sign in to create your Vibe Card</Link></div>;
+  if (!user) return <div className="container py-5"><Link href={loginHref(`/vibe-card?${searchParams.toString()}`)}>Sign in to create your Vibe Card</Link></div>;
   if (status === 'idle' || status === 'loading') return <p role="status" className="container py-5">Loading reading activities…</p>;
   const record = readingList[initialIndex];
   if (!record || (!record.book && !allBooks.some((book) => String(book.id) === String(record.bookId)))) return <div className="container py-5"><h1>No reading activity selected</h1><Link href="/my-reading">Choose a book from your shelves</Link></div>;
