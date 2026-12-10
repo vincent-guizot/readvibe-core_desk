@@ -1,6 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { readSession } from '../services/session';
+import { AUTH_ROUTES, loginHref } from '../services/auth-navigation';
 import { Provider, useDispatch, useSelector } from 'react-redux';
 import { store } from './store';
 import http from '../services/http';
@@ -11,6 +14,8 @@ import { loadReading } from './slices/readingSlice';
 import { loadWishlist } from './slices/wishlistSlice';
 
 function ReaderSession({ children }) {
+  const router = useRouter();
+  const pathname = usePathname();
   const dispatch = useDispatch();
   const token = useSelector((state) => state.auth.token);
   const catalog = useSelector((state) => state.books);
@@ -20,14 +25,25 @@ function ReaderSession({ children }) {
   const [dismissed, setDismissed] = useState(false);
   const [retryVersion, setRetryVersion] = useState(0);
   useEffect(() => {
+    const expired = () => {
+      dispatch(logout());
+      setSessionError('');
+      if (!AUTH_ROUTES.includes(window.location.pathname)) {
+        router.replace(loginHref(window.location.pathname + window.location.search + window.location.hash));
+      }
+    };
+    window.addEventListener('readvibe:session-expired', expired);
+    return () => window.removeEventListener('readvibe:session-expired', expired);
+  }, [dispatch, router]);
+  useEffect(() => {
     dispatch(loadCatalog());
-    const savedToken = localStorage.getItem('readvibe_token');
+    const { token: savedToken, remember } = readSession();
     if (!savedToken) return;
     let active = true;
     http.get('/api/auth/me').then((response) => {
-      if (active && localStorage.getItem('readvibe_token') === savedToken) dispatch(setCredentials({ user: mapUser(response.data.user), token: savedToken }));
+      if (active && readSession().token === savedToken) dispatch(setCredentials({ user: mapUser(response.data.user), token: savedToken, remember }));
     }).catch((error) => {
-      if (!active) return;
+      if (!active || readSession().token !== savedToken) return;
       if (error.statusCode === 401) dispatch(logout());
       else setSessionError(error.message);
     });
@@ -39,6 +55,7 @@ function ReaderSession({ children }) {
     dispatch(loadWishlist());
   }, [dispatch, token]);
   const error = sessionError || catalog.error || readingError || wishlistError;
+  if (AUTH_ROUTES.includes(pathname)) return children;
   return <>
     {catalog.status === 'loading' && <div role="status" className="px-3 py-1 small text-muted text-center" style={{ backgroundColor: '#FAF7F2' }}>Loading catalog…</div>}
     {error && !dismissed && (
