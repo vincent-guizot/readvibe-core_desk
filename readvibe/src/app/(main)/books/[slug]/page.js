@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { loginHref } from '@/services/auth-navigation';
 import Link from 'next/link';
 import {
   AiFillStar,
@@ -30,6 +31,9 @@ export default function BookDetailPage() {
 
 function BookDetailContent({ bookIdentifier }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const requestedAction = searchParams.get('action');
+  const [handledAction, setHandledAction] = useState(null);
   const { books, getBookById } = useBooks();
   const { isInWishlist, removeWishlist, status: wishlistStatus } = useWishlist();
   const { getBookProgress, isBookFinished, startBook } = useReading();
@@ -80,7 +84,7 @@ function BookDetailContent({ bookIdentifier }) {
     return () => { active = false; };
   }, [bookId, reviewVersion]);
 
-  const [activeTab, setActiveTab] = useState('overview');
+  const [activeTab, setActiveTab] = useState(searchParams.get('tab') === 'reviews' ? 'reviews' : 'overview');
   const [isWishlistModalOpen, setIsWishlistModalOpen] = useState(false);
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
@@ -98,7 +102,7 @@ function BookDetailContent({ bookIdentifier }) {
   // Handle Start / Continue reading
   const handleStartOrContinueReading = async () => {
     if (!book || starting) return;
-    if (!isAuthenticated) { router.push('/login'); return; }
+    if (!isAuthenticated) { router.push(loginHref(`/books/${book.id}`)); return; }
     setStarting(true);
     setActionError('');
     try {
@@ -290,7 +294,7 @@ function BookDetailContent({ bookIdentifier }) {
 
           {/* Main Action Buttons */}
           {actionError && <p role="alert" className="alert alert-warning">{actionError}</p>}
-          <div className="d-flex flex-wrap align-items-center gap-2.5 mb-4">
+          <div className="d-flex flex-wrap align-items-center gap-3 mb-4" data-testid="book-actions">
             {isFinished ? (
               <Link
                 href={`/finished-reads/edit-review?bookId=${book.id}`}
@@ -324,7 +328,7 @@ function BookDetailContent({ bookIdentifier }) {
               type="button"
               disabled={wishlistStatus === 'loading'}
               onClick={async () => {
-                if (!isAuthenticated) { router.push('/login'); return; }
+                if (!isAuthenticated) { router.push(loginHref(`/books/${book.id}?action=wishlist`)); return; }
                 if (inWishlist) {
                   const result = await removeWishlist(book.id);
                   if (result.error) setActionError(result.error.message);
@@ -399,9 +403,18 @@ function BookDetailContent({ bookIdentifier }) {
           )}
 
           {/* Overview / Reader Reviews Tabs */}
-          <div className="d-flex align-items-center gap-4 border-bottom pb-2 mb-4" role="group" aria-label="Book sections">
+          <div className="d-flex align-items-center gap-4 border-bottom pb-2 mb-4" role="tablist" aria-label="Book sections"
+            onKeyDown={(event) => {
+              if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+              event.preventDefault();
+              const next = event.key === 'Home' ? 'overview' : event.key === 'End' ? 'reviews' : activeTab === 'overview' ? 'reviews' : 'overview';
+              setActiveTab(next);
+              document.getElementById(`book-tab-${next}`)?.focus();
+            }}>
             <button
               type="button"
+              role="tab"
+              id="book-tab-overview"
               className={`btn btn-link text-decoration-none p-0 pb-2 fw-semibold position-relative ${
                 activeTab === 'overview' ? 'fw-bold' : 'text-muted'
               }`}
@@ -410,13 +423,16 @@ function BookDetailContent({ bookIdentifier }) {
                 borderBottom: activeTab === 'overview' ? '2.5px solid #D96B50' : 'none',
               }}
               onClick={() => setActiveTab('overview')}
-              aria-pressed={activeTab === 'overview'}
+              aria-selected={activeTab === 'overview'}
+              tabIndex={activeTab === 'overview' ? 0 : -1}
               aria-controls="book-overview"
             >
               Overview
             </button>
             <button
               type="button"
+              role="tab"
+              id="book-tab-reviews"
               className={`btn btn-link text-decoration-none p-0 pb-2 fw-semibold position-relative ${
                 activeTab === 'reviews' ? 'fw-bold' : 'text-muted'
               }`}
@@ -425,7 +441,8 @@ function BookDetailContent({ bookIdentifier }) {
                 borderBottom: activeTab === 'reviews' ? '2.5px solid #D96B50' : 'none',
               }}
               onClick={() => setActiveTab('reviews')}
-              aria-pressed={activeTab === 'reviews'}
+              aria-selected={activeTab === 'reviews'}
+              tabIndex={activeTab === 'reviews' ? 0 : -1}
               aria-controls="book-reviews"
             >
               Reader reviews ({reviews.length})
@@ -433,7 +450,7 @@ function BookDetailContent({ bookIdentifier }) {
           </div>
 
           {/* About this book section */}
-          <div id="book-overview" hidden={activeTab !== 'overview'} className="card border-0 rounded-4 shadow-sm p-4 bg-white mb-4">
+          {activeTab === 'overview' && <div id="book-overview" role="tabpanel" aria-labelledby="book-tab-overview" className="card border-0 rounded-4 shadow-sm p-4 bg-white mb-4">
             <h5
               className="fw-bold mb-2"
               style={{ fontFamily: 'var(--font-editorial)', color: 'var(--rv-ink-plum)' }}
@@ -461,11 +478,11 @@ function BookDetailContent({ bookIdentifier }) {
                 {showFullDesc ? 'Show less ∧' : 'Read memorable quote ∨'}
               </button>
             )}
-          </div>
+          </div>}
 
           {/* What readers are saying section */}
-          <div id="book-reviews" hidden={activeTab !== 'reviews'}>
-            <div className="d-flex align-items-center justify-content-between mb-3">
+          {activeTab === 'reviews' && <div id="book-reviews" role="tabpanel" aria-labelledby="book-tab-reviews">
+            <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
               <h5
                 className="fw-bold mb-0"
                 style={{ fontFamily: 'var(--font-editorial)', color: 'var(--rv-ink-plum)' }}
@@ -474,9 +491,9 @@ function BookDetailContent({ bookIdentifier }) {
               </h5>
               <button
                 type="button"
-                className="btn btn-sm btn-white border rounded-pill px-3 py-1.5 fw-semibold d-inline-flex align-items-center gap-1.5 shadow-sm"
+                className="btn btn-sm btn-white border rounded-pill px-3 py-2 fw-semibold d-inline-flex align-items-center gap-2 shadow-sm"
                 style={{ color: 'var(--rv-ink-plum)', backgroundColor: '#FFFFFF' }}
-                onClick={() => { if (isAuthenticated) setIsReviewModalOpen(true); else router.push('/login'); }}
+                onClick={() => { if (isAuthenticated) setIsReviewModalOpen(true); else router.push(loginHref(`/books/${book.id}?tab=reviews&action=review`)); }}
               >
                 <AiOutlineEdit size={14} /> Write a review
               </button>
@@ -488,37 +505,45 @@ function BookDetailContent({ bookIdentifier }) {
               {!currentReviews && <p role="status">Loading public reviews…</p>}
               {currentReviews && !reviews.length && !reviewError && <p>No public reviews yet.</p>}
               {reviews.map((rev) => (
-                <div key={rev.id} className="col-md-6">
-                  <div className="card border-0 rounded-4 shadow-sm p-3.5 bg-white h-100">
-                    <div className="d-flex align-items-center gap-2.5 mb-2">
+                <div key={rev.id} className="col-12 col-xl-6">
+                  <article className="card border-0 rounded-4 shadow-sm p-3 p-xl-4 bg-white h-100">
+                    <div className="d-flex align-items-center gap-3 mb-3">
                       <img
                         src={rev.avatar}
-                        alt={rev.author}
-                        className="rounded-circle"
-                        style={{ width: '38px', height: '38px', objectFit: 'cover' }}
+                        alt=""
+                        className="rounded-circle flex-shrink-0 p-1"
+                        width={40}
+                        height={40}
+                        style={{ objectFit: 'contain', backgroundColor: '#F3EEF7' }}
                       />
-                      <div>
+                      <div style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
                         <div className="fw-bold small" style={{ color: 'var(--rv-ink-plum)' }}>
                           {rev.author}
                         </div>
-                        <div className="d-flex text-warning" style={{ fontSize: '12px' }}>
-                          {[1, 2, 3, 4, 5].map((star) => star <= Math.round(Number(rev.rating)) ? <AiFillStar key={star} /> : <AiOutlineStar key={star} />)}
-                          <span className="ms-1 text-muted" style={{ fontSize: '11px' }}>
-                            {rev.rating}
+                        <div className="d-flex flex-wrap align-items-center gap-2 mt-1" style={{ fontSize: '12px' }}>
+                          <span className="d-inline-flex gap-1" aria-hidden="true" style={{ color: '#D96B50' }}>
+                            {[1, 2, 3, 4, 5].map((star) => star <= Math.round(Number(rev.rating)) ? <AiFillStar key={star} /> : <AiOutlineStar key={star} />)}
+                          </span>
+                          <span className="text-muted">
+                            {rev.rating} / 5
                           </span>
                         </div>
                       </div>
                     </div>
-                    <div className="text-secondary small mb-0" style={{ fontSize: '13px', lineHeight: 1.5 }}>
-                      {rev.reviewTitle && <h6>{rev.reviewTitle}</h6>}
-                      {rev.isSpoiler ? <details><summary>Contains spoilers</summary>{rev.comment}</details> : rev.comment}
+                    <div className="text-secondary small" style={{ fontSize: '14px', lineHeight: 1.7, overflowWrap: 'anywhere' }}>
+                      {rev.reviewTitle && <h6 className="fw-semibold mb-2" style={{ color: 'var(--rv-ink-plum)' }}>{rev.reviewTitle}</h6>}
+                      {rev.isSpoiler ? <details><summary>Contains spoilers</summary><p className="mb-0 mt-2" style={{ whiteSpace: 'pre-line' }}>{rev.comment}</p></details> : <p className="mb-0" style={{ whiteSpace: 'pre-line' }}>{rev.comment}</p>}
                     </div>
-                    <button type="button" className="btn btn-sm btn-link" onClick={() => { setSelectedReview(rev); setIsReportModalOpen(true); }}>Report review</button>
-                  </div>
+                    <div className="mt-auto pt-3">
+                      <div className="d-flex justify-content-end border-top pt-2">
+                        <button type="button" className="btn btn-sm btn-link text-muted text-decoration-none px-0" onClick={() => { if (!isAuthenticated) { router.push(loginHref(`/books/${book.id}?tab=reviews`)); return; } setSelectedReview(rev); setIsReportModalOpen(true); }}>Report review</button>
+                      </div>
+                    </div>
+                  </article>
                 </div>
               ))}
             </div>
-          </div>
+          </div>}
         </div>
 
         {/* ================= RIGHT COLUMN: DETAILS WIDGET & VIBE PICKS ================= */}
@@ -645,15 +670,15 @@ function BookDetailContent({ bookIdentifier }) {
       <DigitalPreviewModal key={book.id} book={book} isOpen={isPreviewOpen} onClose={() => setIsPreviewOpen(false)} />
       <AddToWishlistModal
         book={book}
-        isOpen={isWishlistModalOpen}
-        onClose={() => setIsWishlistModalOpen(false)}
+        isOpen={isWishlistModalOpen || (isAuthenticated && requestedAction === 'wishlist' && handledAction !== 'wishlist')}
+        onClose={() => { setIsWishlistModalOpen(false); setHandledAction('wishlist'); }}
         onSaved={() => {}}
       />
 
       <WriteReviewModal
         book={book}
-        isOpen={isReviewModalOpen}
-        onClose={() => setIsReviewModalOpen(false)}
+        isOpen={isReviewModalOpen || (isAuthenticated && requestedAction === 'review' && handledAction !== 'review')}
+        onClose={() => { setIsReviewModalOpen(false); setHandledAction('review'); }}
         onReviewAdded={() => setReviewVersion((version) => version + 1)}
       />
 

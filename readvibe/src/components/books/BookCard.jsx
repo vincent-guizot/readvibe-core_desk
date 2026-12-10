@@ -2,12 +2,16 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { loginHref } from '@/services/auth-navigation';
 import { AiFillStar, AiOutlineBook } from 'react-icons/ai';
 import { BsBookmark, BsBookmarkFill } from 'react-icons/bs';
-import { useWishlist } from '@/hooks';
+import { useAuth, useWishlist } from '@/hooks';
 import AddToWishlistModal from '../modals/AddToWishlistModal';
 
 export default function BookCard({ book, onWishlistChange }) {
+  const router = useRouter();
+  const { isAuthenticated } = useAuth();
   const { isInWishlist, removeWishlist } = useWishlist();
   const [isWishlistModalOpen, setIsWishlistModalOpen] = useState(false);
 
@@ -16,6 +20,7 @@ export default function BookCard({ book, onWishlistChange }) {
   const handleWishlistClick = (e) => {
     e.preventDefault();
     e.stopPropagation();
+    if (!isAuthenticated) { router.push(loginHref(`/books/${book.id}?action=wishlist`)); return; }
     if (inWishlist) {
       removeWishlist(book.id);
       if (onWishlistChange) onWishlistChange();

@@ -22,6 +22,7 @@
     "db:migrate:status": "sequelize-cli db:migrate:status",
     "db:seed": "sequelize-cli db:seed:all",
     "db:seed:all": "sequelize-cli db:seed:all",
+    "db:seed:local-demo": "node scripts/seed-local-demo.js",
     "db:seed:undo": "sequelize-cli db:seed:undo",
     "db:seed:undo:all": "sequelize-cli db:seed:undo:all",
     "db:setup": "npm run db:create && npm run db:migrate && npm run db:seed:all",
