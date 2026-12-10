@@ -319,8 +319,7 @@ export default function BooksPage({
                           className="vd-icon-button vd-icon-button--danger"
                           disabled={deleting}
                           onClick={async () => {
-                            await onDeleteBook(book.id, book.title);
-                            query.retry();
+                            if (await onDeleteBook(book.id, book.title)) query.retry();
                           }}
                           aria-label={`Hapus ${book.title}`}
                         >
