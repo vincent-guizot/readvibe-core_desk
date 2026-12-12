@@ -1,0 +1,26 @@
+.rv-auth-page {
+  min-height: 100svh;
+}
+
+.rv-auth-heading {
+  font-size: clamp(2.25rem, 3.2vw, 3.5rem);
+}
+
+.rv-auth-artwork {
+  background-color: #F3EEF7;
+  background-image: radial-gradient(circle at 100% 0%, rgba(188, 168, 203, 0.4) 0%, transparent 60%);
+}
+
+.rv-auth-logo {
+  width: clamp(220px, 24vw, 300px);
+  max-width: 100%;
+}
+
+.rv-auth-artwork-copy {
+  max-width: 480px;
+}
+
+.rv-auth-illustration {
+  height: clamp(280px, 48svh, 460px);
+  object-fit: contain;
+}

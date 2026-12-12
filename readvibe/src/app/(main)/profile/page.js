@@ -1,4 +1,5 @@
 'use client';
+import { loginHref } from '@/services/auth-navigation';
 
 import { useState } from 'react';
 import Link from 'next/link';
@@ -12,7 +13,7 @@ export default function ProfilePage() {
   const { getBookById } = useBooks();
   const [editing, setEditing] = useState(false);
   const [tab, setTab] = useState('shelf');
-  if (!user) return <div className="container py-5"><Link href="/login">Sign in to view your profile</Link></div>;
+  if (!user) return <div className="container py-5"><Link href={loginHref('/profile')}>Sign in to view your profile</Link></div>;
   const records = tab === 'shelf' ? currentReading : finishedReads;
   return <div className="container py-4 pb-5">
     <Link href="/">Home</Link>

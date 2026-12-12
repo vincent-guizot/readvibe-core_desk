@@ -1,5 +1,5 @@
 import { createSlice } from '@reduxjs/toolkit';
-import { STORAGE_KEYS } from '../../constants';
+import { clearSession, saveSession } from '../../services/session';
 
 const initialState = {
   user: null,
@@ -7,6 +7,7 @@ const initialState = {
   isAuthenticated: false,
   status: 'idle',
   error: null,
+  remember: false,
 };
 
 const authSlice = createSlice({
@@ -17,25 +18,19 @@ const authSlice = createSlice({
       state.user = action.payload.user;
       state.token = action.payload.token;
       state.isAuthenticated = true;
-      if (typeof window !== 'undefined') {
-        localStorage.setItem(STORAGE_KEYS.TOKEN, action.payload.token);
-        localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(action.payload.user));
-      }
+      state.remember = Boolean(action.payload.remember);
+      saveSession({ token: state.token, user: state.user, remember: state.remember });
     },
     updateUserProfile: (state, action) => {
       state.user = { ...state.user, ...action.payload };
-      if (typeof window !== 'undefined') {
-        localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(state.user));
-      }
+      saveSession({ token: state.token, user: state.user, remember: state.remember });
     },
     logout: (state) => {
       state.user = null;
       state.token = null;
       state.isAuthenticated = false;
-      if (typeof window !== 'undefined') {
-        localStorage.removeItem(STORAGE_KEYS.TOKEN);
-        localStorage.removeItem(STORAGE_KEYS.USER);
-      }
+      state.remember = false;
+      clearSession();
     },
   },
 });

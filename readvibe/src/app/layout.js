@@ -2,8 +2,7 @@ import { Suspense } from "react";
 import { DM_Serif_Display, Manrope } from "next/font/google";
 import "../styles/globals.css";
 import ReduxProvider from "../redux/provider";
-import Navbar from "../components/layout/Navbar";
-import Footer from "../components/layout/Footer";
+import AppFrame from "../components/layout/AppFrame";
 
 const dmSerif = DM_Serif_Display({
   weight: "400",
@@ -28,15 +27,9 @@ export default function RootLayout({ children }) {
     <html lang="en" className={`${dmSerif.variable} ${manrope.variable}`}>
       <body className="d-flex flex-column min-vh-100" style={{ backgroundColor: 'var(--rv-cream-paper)' }}>
         <ReduxProvider>
-          <Suspense fallback={<div className="p-3 bg-white border-bottom">Loading...</div>}>
-            <Navbar />
+          <Suspense fallback={<div className="p-5 text-center">Loading page...</div>}>
+            <AppFrame>{children}</AppFrame>
           </Suspense>
-          <main className="flex-grow-1">
-            <Suspense fallback={<div className="p-5 text-center">Loading page...</div>}>
-              {children}
-            </Suspense>
-          </main>
-          <Footer />
         </ReduxProvider>
       </body>
     </html>

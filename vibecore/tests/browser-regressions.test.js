@@ -10,7 +10,7 @@ const React = frontendRequire('react');
 const { renderToStaticMarkup } = frontendRequire('react-dom/server');
 
 const book = { id: 1, title: 'QA book', author: 'QA author', genre: 'QA fiction', pages: 200, moods: [], synopsis: 'Actual synopsis' };
-function render(file, hooks, props = {}, { query = 'bookId=1', react = React, push = () => {}, globals = {} } = {}) {
+function render(file, hooks, props = {}, { query = 'bookId=1', pathname = '/discover', react = React, push = () => {}, globals = {} } = {}) {
   function loadComponent(file) {
     const { code } = babel.transformFileSync(path.join(frontend, 'src', file), {
       babelrc: false, configFile: false,
@@ -21,7 +21,10 @@ function render(file, hooks, props = {}, { query = 'bookId=1', react = React, pu
       if (name.startsWith('@babel/runtime/')) return frontendRequire(`next/dist/compiled/${name}`);
       if (name === '@/hooks') return hooks;
       if (name === 'react') return react;
-      if (name === 'next/navigation') return { useParams: () => ({ id: '1', slug: '1' }), useRouter: () => ({ push }), useSearchParams: () => new URLSearchParams(query) };
+      if (name === 'next/navigation') return { useParams: () => ({ id: '1', slug: '1' }), useRouter: () => ({ push }), usePathname: () => pathname, useSearchParams: () => new URLSearchParams(query) };
+      if (name === '@/services/auth-navigation') return loadComponent('services/auth-navigation.js');
+      if (name === './Navbar') return () => React.createElement('header', null, 'Primary navigation');
+      if (name === './Footer') return () => React.createElement('footer', null, 'Site footer');
       if (name === 'next/link') return ({ href, children, ...rest }) => React.createElement('a', { href, ...rest }, children);
       if (name === '@/components/books/BookCatalog') return loadComponent('components/books/BookCatalog.jsx');
       if (name === '@/services/reader.api') return loadComponent('services/reader.api.js');
@@ -29,6 +32,7 @@ function render(file, hooks, props = {}, { query = 'bookId=1', react = React, pu
       if (name === '@/components/ui') return { Progress: () => null };
       if (name.startsWith('@/components/')) return () => null;
       if (name === '@/services/http') return {};
+      if (name === '../../lib/store') return { readVibeStore: { addReview() { throw new Error('Unexpected review mutation during render'); } } };
       return frontendRequire(name);
     } });
     return exports;
@@ -69,6 +73,56 @@ test('home reading summary uses authenticated current-month activities', () => {
 
 test('book without public reviews has no invented rating', () => {
   assert.match(render('app/(main)/books/[slug]/page.js', hooks), /Not rated yet/);
+});
+
+test('login starts empty, labels its fields and makes no unsupported duration promise', () => {
+  const html = render('app/(auth)/login/page.js', hooks);
+  assert.match(html, /for="login-email"/);
+  assert.match(html, /id="login-email"[^>]*autoComplete="username"/i);
+  assert.match(html, /id="login-password"[^>]*autoComplete="current-password"/i);
+  assert.match(html, /Keep me signed in/);
+  assert.doesNotMatch(html, /member@readvibe.app|password123|30 days/);
+  assert.equal((html.match(/value=""/g) || []).length, 2);
+  assert.doesNotMatch(html, /checked=""/);
+});
+
+test('auth pages omit global navigation and footer while catalog pages retain both', () => {
+  for (const pathname of ['/login', '/register', '/forgot-password', '/discover']) {
+    const html = render('components/layout/AppFrame.jsx', hooks, { children: 'Page content' }, { pathname });
+    assert.match(html, /Page content/);
+    if (pathname === '/discover') assert.match(html, /Primary navigation[\s\S]*Site footer/);
+    else assert.doesNotMatch(html, /Primary navigation|Site footer/);
+  }
+});
+
+test('book sections render only the selected panel and use Bootstrap action spacing', () => {
+  const file = 'app/(main)/books/[slug]/page.js';
+  const overview = render(file, hooks);
+  assert.match(overview, /role="tablist"/);
+  assert.match(overview, /id="book-overview" role="tabpanel"/);
+  assert.doesNotMatch(overview, /id="book-reviews"/);
+  assert.match(overview, /gap-3 mb-4" data-testid="book-actions"/);
+  const reviews = render(file, hooks, {}, { react: { ...React,
+    useState: initial => React.useState(initial === 'overview' ? 'reviews' : initial),
+  } });
+  assert.match(reviews, /id="book-reviews" role="tabpanel"/);
+  assert.match(reviews, /What readers are saying/);
+  assert.doesNotMatch(reviews, /id="book-overview"|About this book/);
+});
+
+test('guest review and wishlist modals never render a form before login', () => {
+  for (const file of ['components/modals/WriteReviewModal.jsx', 'components/modals/AddToWishlistModal.jsx']) {
+    assert.equal(render(file, hooks, { book, isOpen: true, onClose() {} }), '');
+  }
+});
+
+test('wishlist bookmark has a stable icon box and a real gap before the button label', () => {
+  const signedIn = { ...hooks, useAuth: () => ({ isAuthenticated: true }) };
+  const html = render('components/modals/AddToWishlistModal.jsx', signedIn, { book, isOpen: true, onClose() {} });
+  assert.match(html, /role="dialog"/);
+  assert.match(html, /justify-content-center flex-shrink-0/);
+  assert.match(html, /justify-content-center gap-2"/);
+  assert.match(html, /<span>Add to Wishlist<\/span>/);
 });
 
 test('finish form preserves existing private progress notes', () => {

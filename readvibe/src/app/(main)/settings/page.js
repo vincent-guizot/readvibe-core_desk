@@ -1,4 +1,5 @@
 'use client';
+import { loginHref } from '@/services/auth-navigation';
 
 import { useState } from 'react';
 import Link from 'next/link';
@@ -19,7 +20,7 @@ export default function SettingsPage() {
   const [deleteConfirmation, setDeleteConfirmation] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  if (!user) return <div className="container py-5"><Link href="/login">Sign in to manage your account</Link></div>;
+  if (!user) return <div className="container py-5"><Link href={loginHref('/settings')}>Sign in to manage your account</Link></div>;
   const reset = (next) => { setAction(next); setCurrentPassword(''); setPassword(''); setConfirmation(''); setEmail(''); setDeleteConfirmation(''); setError(''); };
   const signOut = () => { logout(); router.push('/login'); };
   const submit = async (event) => {

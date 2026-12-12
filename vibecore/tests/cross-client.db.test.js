@@ -27,6 +27,7 @@ test('VibeDesk and ReadVibe production clients exchange persisted catalog, wishl
     './http': deskHttp, '../constants/api': { API_URL: qa.baseUrl },
   }, { URL });
   const readerHttp = load(frontend('readvibe', 'services/http.js'), {
+    './session': load(frontend('readvibe', 'services/session.js'), { '../constants': { STORAGE_KEYS: { TOKEN: 'readvibe_token', USER: 'readvibe_user' } } }, globals),
     axios, './api-error': load(frontend('readvibe', 'services/api-error.js')),
   }, { ...globals, process: { env: { NEXT_PUBLIC_API_URL: qa.baseUrl } } }).default;
   const reader = load(frontend('readvibe', 'services/reader.api.js'), { './http': readerHttp });

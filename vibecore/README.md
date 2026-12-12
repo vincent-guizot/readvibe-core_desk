@@ -23,6 +23,21 @@ Server akan aktif di `http://localhost:3360`.
 
 ### Script yang Tersedia
 
+Untuk merapikan database demo lokal setelah migrasi dan seed ekosistem, jalankan
+`npm run db:seed:local-demo`. Perintah ini hanya menerima database `readvibe` di
+localhost port `1000`, dan menolak mode production. Semua perubahan memakai satu
+transaksi; jalankan hanya pada data demo yang boleh dibersihkan.
+
+Perintah ini menyisakan lima akun aktif dengan password demo `123`:
+`vincent@owner.com`, `admin@mail.com`, `test@mail.com` (Admin), serta
+`dino@mail.com` dan `dina@mail.com` (Member). Akun lain beserta wishlist, aktivitas
+baca, dan token reset miliknya dihapus. Profil tanpa relasi juga dibersihkan.
+Kepemilikan katalog dipindahkan ke Vincent.
+Data contoh mencakup wishlist publik/privat, tiga status membaca, review publik,
+editorial, dan tiga token reset kedaluwarsa. Seed bisa diulang tanpa menambah
+duplikat contoh atau menimpa aktivitas membaca yang sudah ada. Pengaturan tetap
+satu baris `backoffice` sesuai kontrak aplikasi; `SequelizeMeta` tidak diubah.
+
 - `npm run dev` : Menjalankan server development dengan nodemon dan Babel di port 3360 (`src/server.js`).
 - `npm run build` : Melakukan kompilasi Babel dari `src/` ke direktori `build/`.
 - `npm start` : Menjalankan server hasil kompilasi produksi (`node build/server.js`).
