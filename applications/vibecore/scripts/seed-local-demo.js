@@ -10,9 +10,10 @@ const { Op } = db.Sequelize;
 const accounts = [
   ['vincent@owner.com', 'vincent', 'Vincent', 'Admin'],
   ['admin@mail.com', 'admin_mail', 'Admin', 'Admin'],
-  ['test@mail.com', 'test', 'Test', 'Admin'],
+  ['tests@mail.com', 'tests', 'Tests Admin', 'Admin'],
   ['dino@mail.com', 'dino', 'Dino', 'Member'],
   ['dina@mail.com', 'dina', 'Dina', 'Member'],
+  ['librarian@vibedesk.app', 'librarian', 'Librarian Sarah', 'Librarian'],
 ];
 const bookTitles = ['Filosofi Teras', 'Atomic Habits', 'Laut Bercerita', 'Sapiens: Riwayat Singkat Umat Manusia', 'The Midnight Library', 'Meditations'];
 
@@ -100,7 +101,7 @@ async function seed() {
       await db.password_reset_token.findOrCreate({ where: { tokenHash }, defaults: { userId: user.id, expiresAt: new Date('2026-11-01'), usedAt: index === 0 ? null : new Date('2026-10-31') }, ...options });
     }
 
-    assert.equal(await db.user.count(options), 5);
+    assert.equal(await db.user.count(options), accounts.length);
     for (const user of users) assert(await bcrypt.compare('123', user.password));
     const counts = {};
     for (const model of [db.user, db.profile, db.author, db.genre, db.book, db.mood_tag, db.book_mood, db.editorial_pick, db.wishlist, db.reading_activity, db.password_reset_token]) {
