@@ -1,6 +1,6 @@
 export const visualAssets = {
-  loginPanel: new URL('../../../Assets/illustrations/left-image-login.png', import.meta.url).href,
-  dashboardPanel: new URL('../../../Assets/illustrations/books-on-table-with-coffee-shelf-in-the-right-and-leaves.png', import.meta.url).href,
+  loginPanel: new URL('../../../../documentations/assets/illustrations/left-image-login.png', import.meta.url).href,
+  dashboardPanel: new URL('../../../../documentations/assets/illustrations/books-on-table-with-coffee-shelf-in-the-right-and-leaves.png', import.meta.url).href,
   login: '/assets/illustrations/vibedesk-login-illustration.png',
   bookStack: '/assets/illustrations/vibedesk-book-stack.png',
   openBook: '/assets/illustrations/vibedesk-open-book.png',
