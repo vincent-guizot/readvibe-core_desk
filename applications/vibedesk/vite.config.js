@@ -8,7 +8,7 @@ export default defineConfig({
   server: {
     port: 3355,
     fs: {
-      allow: [fileURLToPath(new URL('.', import.meta.url)), fileURLToPath(new URL('../Assets/illustrations', import.meta.url))],
+      allow: [fileURLToPath(new URL('.', import.meta.url)), fileURLToPath(new URL('../../documentations/assets/illustrations', import.meta.url))],
     },
   },
   preview: {
