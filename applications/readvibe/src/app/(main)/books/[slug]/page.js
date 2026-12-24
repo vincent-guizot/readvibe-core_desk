@@ -79,7 +79,7 @@ function BookDetailContent({ bookIdentifier }) {
     if (!bookId) return;
     let active = true;
     http.get(`/api/reviews/book/${bookId}`).then((response) => {
-      if (active) setReviewResponse({ version: reviewVersion, items: response.data.map((review) => ({ ...review, author: review.user?.profile?.fullname || review.user?.username || '', avatar: review.user?.profile?.image || '/logos/readvibe-icon-color.png', comment: review.publicReview })) });
+      if (active) setReviewResponse({ version: reviewVersion, items: response.data.map((review) => ({ ...review, author: review.user?.profile?.fullname || review.user?.username || '', avatar: review.user?.profile?.image || '/assets/logos/readvibe-icon-color.png', comment: review.publicReview })) });
     }).catch((error) => { if (active) setReviewResponse({ version: reviewVersion, error: error.message }); });
     return () => { active = false; };
   }, [bookId, reviewVersion]);

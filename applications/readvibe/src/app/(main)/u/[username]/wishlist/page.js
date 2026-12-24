@@ -30,7 +30,7 @@ export default function PublicWishlistPage() {
     return () => { active = false; };
   }, [username]);
   const profileName = publicShelf?.user.profile?.fullname || username;
-  const profileAvatar = publicShelf?.user.profile?.image || '/logos/readvibe-icon-color.png';
+  const profileAvatar = publicShelf?.user.profile?.image || '/assets/logos/readvibe-icon-color.png';
   const publicBooks = useMemo(() => (publicShelf?.items || []).map((item) => ({
     ...item.book, priority: `${item.priority} priority`, note: item.reason,
     priorityBadgeColor: item.priority === 'Next up' ? '#FEECE8' : '#F3EEF7',
