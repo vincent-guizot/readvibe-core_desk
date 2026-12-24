@@ -1,4 +1,7 @@
 import { Router } from 'express';
+import { ApiResponse } from '../utils/api-response';
+import { ENV } from '../config/env';
+import observabilityRoutes from '../modules/observability/observability.routes';
 import authRoutes from '../modules/auth/auth.routes';
 import bookRoutes from '../modules/books/book.routes';
 import recommendationRoutes from '../modules/recommendations/recommendation.routes';
@@ -18,17 +21,21 @@ import googleBooksRoutes from '../integrations/google-books/google-books.routes'
 
 const router = Router();
 
-// Base status check
-router.get('/api', (req, res) => {
-  res.status(200).json({
+// Base status check (6-key envelope)
+router.get('/api', (_req, res) => {
+  return ApiResponse.success(res, {
     status: 'online',
     service: 'VibeCore API',
     version: '1.0.0',
-    documentation: '/Documentations/README.md',
-    originsAllowed: ['http://localhost:3350', 'http://localhost:3355'],
-    port: 3360,
-  });
+    docs: '/api/docs',
+    openapi: '/api/openapi.json',
+    originsAllowed: ENV.CORS_ORIGIN,
+    port: ENV.PORT,
+  }, 'VibeCore API is online.');
 });
+
+// Observability routes (/api/health, /api/version, /api/public, /api/monitoring, /api/activities)
+router.use('/api', observabilityRoutes);
 
 // Module routes
 router.use('/api/auth', authRoutes);
