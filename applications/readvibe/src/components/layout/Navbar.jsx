@@ -81,7 +81,7 @@ export default function Navbar() {
               e.currentTarget.style.display = 'none';
             }}
           />
-          <img src="/logos/readvibe-icon-color.png" alt="ReadVibe" className="d-sm-none" style={{ width: '36px', height: '36px', objectFit: 'contain' }} />
+          <img src="/assets/logos/readvibe-icon-color.png" alt="ReadVibe" className="d-sm-none" style={{ width: '36px', height: '36px', objectFit: 'contain' }} />
         </Link>
 
         {/* Center: Search pill */}
@@ -242,7 +242,7 @@ export default function Navbar() {
                 onClick={() => setIsProfileOpen(!isProfileOpen)}
               >
                 <img
-                  src={user.avatar || '/logos/readvibe-icon-color.png'}
+                  src={user.avatar || '/assets/logos/readvibe-icon-color.png'}
                   alt={user.name}
                   className="rounded-circle object-fit-cover"
                   style={{ width: '30px', height: '30px' }}
