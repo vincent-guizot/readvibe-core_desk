@@ -11,14 +11,22 @@ ReadVibe menghubungkan aplikasi pembaca, CMS untuk staf, dan REST API dalam satu
 ## Struktur repositori
 
 ```text
-readvibe/        Aplikasi pembaca
-vibedesk/        CMS dan backoffice
-vibecore/        REST API, model, migrasi, dan seeder
-Assets/         Ilustrasi asli, logo, dan referensi desain
-Documentations/ Dokumentasi arsitektur dan database
+applications/
+  readvibe/       Aplikasi pembaca (Next.js 16 · :3350)
+  vibedesk/       CMS dan backoffice Admin/Librarian (Vite + React 19 · :3355)
+  vibecore/       REST API, Swagger/OpenAPI, model, migrasi, & seeder (Express · :3360)
+documentations/
+  api/            openapi.json statis (59 paths)
+  architecture/   Arsitektur ekosistem
+  assets/         Ilustrasi asli, logo, design system, & referensi
+  backend/        Spesifikasi API, data, & response contract
+  design/         Design system
+  product/        Sitemap, fitur, & alur pengguna
+  reports/        Laporan progres & QA
+  security/       Matriks hak akses (Admin, Librarian, Member)
 ```
 
-Jalankan npm dari folder aplikasi masing-masing; tidak ada npm workspace atau script npm di root. Kedua frontend mengakses VibeCore melalui REST API. Sebagian ilustrasi VibeDesk diimpor langsung dari `Assets/illustrations`, sehingga folder tersebut harus tersedia saat development dan build.
+Jalankan npm dari folder aplikasi masing-masing; tidak ada npm workspace atau script npm di root. Kedua frontend mengakses VibeCore melalui REST API. Sebagian ilustrasi VibeDesk diimpor dari `documentations/assets/illustrations`, sehingga folder tersebut harus tersedia saat development dan build.
 
 ## Fitur VibeDesk
 
@@ -31,7 +39,7 @@ VibeDesk menyediakan **31 route halaman** dengan akses berdasarkan role:
 - Analytics: wishlist intelligence dan statistik membaca dari agregat backend.
 - Settings: konfigurasi sistem dan bobot rekomendasi yang tersimpan di PostgreSQL.
 
-Form tambah dan edit menggunakan route tersendiri. Frontend menangani loading, error, retry, serta feedback mutasi. Halaman member, staf, recommendation settings, dan system settings dibatasi untuk Admin. Daftar route lengkap tersedia di [README VibeDesk](vibedesk/README.md).
+Form tambah dan edit menggunakan route tersendiri. Frontend menangani loading, error, retry, serta feedback mutasi. Halaman member, staf, recommendation settings, dan system settings dibatasi untuk Admin. Daftar route lengkap tersedia di [README VibeDesk](applications/vibedesk/README.md).
 
 ## Persiapan lokal
 
@@ -40,12 +48,12 @@ Siapkan Git, Node.js/npm yang kompatibel dengan dependency proyek, dan PostgreSQ
 ### 1. Backend dan database
 
 ```powershell
-cd vibecore
+cd applications/vibecore
 npm install
 if (!(Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-Edit `vibecore/.env` sesuai koneksi PostgreSQL:
+Edit `applications/vibecore/.env` sesuai koneksi PostgreSQL:
 
 ```dotenv
 PORT=3360
@@ -53,16 +61,19 @@ NODE_ENV=development
 CORS_ORIGIN=http://localhost:3350,http://localhost:3355
 JWT_SECRET=ganti_dengan_secret_acak_yang_panjang
 JWT_EXPIRES_IN=7d
+NEON_DATABASE_URL=
+NEON_DIRECT_URL=
 DB_USER=postgres
-DB_PASSWORD=isi_password_postgresql
+DB_PASSWORD=admin
 DB_NAME=readvibe
+DB_NAME_TEST=readvibe_test
 DB_HOST=127.0.0.1
-DB_PORT=5432
+DB_PORT=1000
 GEMINI_API_KEY=
 GOOGLE_BOOKS_API_KEY=
 ```
 
-`5432` adalah contoh port PostgreSQL standar. Template backend saat ini memakai `1000`; isi port yang benar untuk instalasi Anda. Tetapkan seluruh variabel database secara eksplisit agar aplikasi dan Sequelize CLI menggunakan konfigurasi yang sama. `JWT_SECRET` wajib diisi untuk autentikasi.
+Jika `NEON_DATABASE_URL` / `NEON_DIRECT_URL` kosong atau berupa placeholder, VibeCore otomatis fallback ke PostgreSQL 17 lokal di `localhost:1000` (`postgres` / `admin`). Saat `NODE_ENV=test`, koneksi selalu terisolasi ke database lokal `readvibe_test`.
 
 Jika database belum ada, buat terlebih dahulu:
 
@@ -78,21 +89,32 @@ npm run db:migrate:status
 npm run dev
 ```
 
-Migrasi mencakup metadata buku, penyimpanan settings, dan audit moderasi. Server tersedia di [localhost:3360](http://localhost:3360), dengan endpoint aplikasi di bawah `/api`.
+Migrasi mencakup metadata buku, penyimpanan settings, dan audit moderasi. Server tersedia di [localhost:3360](http://localhost:3360), Swagger UI di [localhost:3360/api/docs](http://localhost:3360/api/docs), dan OpenAPI JSON di `/api/openapi.json` (salinan statis: [`documentations/api/openapi.json`](documentations/api/openapi.json)).
 
-Untuk database development yang memerlukan data demo, jalankan `npm run db:seed:all` dari terminal backend terpisah. Seeder membuat akun Admin `admin@vibedesk.app` dengan password demo `password123` jika akun belum ada. Kredensial demo hanya untuk development; seeder tidak mengganti password akun yang sudah tersedia.
+### Akun Demo Default (Password semua: `123`)
+
+Jalankan `npm run db:seed:all` lalu `node scripts/seed-local-demo.js` (khusus dev lokal `localhost:1000` / DB `readvibe`):
+
+| Email | Role |
+| --- | --- |
+| `vincent@owner.com` | `Admin` |
+| `admin@mail.com` | `Admin` |
+| `tests@mail.com` | `Admin` |
+| `librarian@vibedesk.app` | `Librarian` |
+| `dino@mail.com` | `Member` |
+| `dina@mail.com` | `Member` |
 
 ### 2. VibeDesk
 
 Dari terminal baru di root repositori:
 
 ```powershell
-cd vibedesk
+cd applications/vibedesk
 npm ci
 if (!(Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-Pastikan `vibedesk/.env` berisi:
+Pastikan `applications/vibedesk/.env` berisi:
 
 ```dotenv
 VITE_API_URL=http://localhost:3360
@@ -109,12 +131,12 @@ Buka [VibeDesk](http://localhost:3355), lalu login menggunakan akun **Admin** at
 Dari terminal baru di root repositori:
 
 ```powershell
-cd readvibe
+cd applications/readvibe
 npm ci
 if (!(Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-Pastikan `readvibe/.env` berisi:
+Pastikan `applications/readvibe/.env` berisi:
 
 ```dotenv
 NEXT_PUBLIC_API_URL=http://localhost:3360
@@ -130,7 +152,7 @@ Buka [ReadVibe](http://localhost:3350). Untuk testing VibeDesk saja, cukup jalan
 
 Google Books dan Gemini dipanggil dari backend. Isi API key pada environment VibeCore untuk fitur terkait. Kredensial database, JWT secret, dan API key tidak boleh masuk ke variabel frontend `VITE_*` atau `NEXT_PUBLIC_*`.
 
-Cover buku disimpan di backend. Saat deployment, gunakan penyimpanan persisten melalui `BOOK_COVER_STORAGE_DIR` dan sertakan direktori tersebut dalam backup. Detail format, batas ukuran, dan konfigurasi ada di [README VibeCore](vibecore/README.md).
+Cover buku disimpan di backend. Saat deployment, gunakan penyimpanan persisten melalui `BOOK_COVER_STORAGE_DIR` dan sertakan direktori tersebut dalam backup. Detail format, batas ukuran, dan konfigurasi ada di [README VibeCore](applications/vibecore/README.md).
 
 ## Pemeriksaan dan build
 
@@ -138,26 +160,27 @@ Jalankan perintah dari direktori aplikasi terkait:
 
 | Direktori | Pemeriksaan | Build |
 | --- | --- | --- |
-| `readvibe/` | `npm run lint` | `npm run build` |
-| `vibedesk/` | `npm run lint` dan `npm test` | `npm run build` |
-| `vibecore/` | Tes terisolasi di bawah | `npm run build` |
+| `applications/readvibe/` | `npm run lint` | `npm run build` |
+| `applications/vibedesk/` | `npm run lint` dan `npm test` | `npm run build` |
+| `applications/vibecore/` | Tes terisolasi di bawah | `npm run build` |
 
 Tes backend terisolasi, dari root repositori:
 
 ```powershell
-cd vibecore
+cd applications/vibecore
 node --test tests/backoffice.test.js tests/book-cover.test.js tests/book-update.test.js tests/book-metadata.test.js
 ```
 
-Tes PostgreSQL opsional, prasyarat, dan hasil pemeriksaan implementasi terdokumentasi di [QA Report](vibedesk/QA_REPORT.md). Pemeriksaan tampilan memakai fixture terisolasi; hasil tersebut tidak berarti seluruh alur telah diuji terhadap backend live. Google Books live dan deployment perlu diverifikasi di environment tujuan.
+Tes PostgreSQL opsional, prasyarat, dan hasil pemeriksaan implementasi terdokumentasi di [QA Report](applications/vibedesk/QA_REPORT.md). Pemeriksaan tampilan memakai fixture terisolasi; hasil tersebut tidak berarti seluruh alur telah diuji terhadap backend live. Google Books live dan deployment perlu diverifikasi di environment tujuan.
 
 Untuk produksi, ReadVibe dan VibeCore menyediakan `npm start` setelah build. VibeDesk menghasilkan folder `dist/`; sajikan dengan fallback ke `index.html` agar route langsung bekerja. Sesuaikan URL API, CORS, dan environment sebelum build atau menjalankan server.
 
 ## Dokumentasi
 
-- [ReadVibe: aplikasi pembaca](readvibe/README.md)
-- [VibeDesk: route, arsitektur frontend, dan kontrak API](vibedesk/README.md)
-- [VibeCore: backend, database, upload, dan integrasi](vibecore/README.md)
-- [Arsitektur dan database ekosistem](Documentations/README.md)
-- [Pemetaan aset VibeDesk](vibedesk/ASSET_USAGE_REPORT.md)
-- [Hasil QA dan batas verifikasi](vibedesk/QA_REPORT.md)
+- [ReadVibe: aplikasi pembaca](applications/readvibe/README.md)
+- [VibeDesk: route, arsitektur frontend, dan kontrak API](applications/vibedesk/README.md)
+- [VibeCore: backend, database, Swagger, dan integrasi](applications/vibecore/README.md)
+- [Arsitektur dan database ekosistem](documentations/README.md)
+- [OpenAPI JSON statis](documentations/api/openapi.json)
+- [Pemetaan aset VibeDesk](applications/vibedesk/ASSET_USAGE_REPORT.md)
+- [Hasil QA dan batas verifikasi](applications/vibedesk/QA_REPORT.md)
