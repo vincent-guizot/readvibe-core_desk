@@ -665,8 +665,19 @@ export function buildOpenApiDocument() {
         }),
         delete: op('Editorial', 'Delete editorial pick', { auth: 'staff', params: [idParam()], ok: okResp('Empty'), errors: [404] }),
       },
-
       // Recommendations
+      '/api/recommendations': {
+        post: op('Recommendations', 'AI mood & query book recommendation matcher (alias)', {
+          body: reqJson(
+            {
+              type: 'object',
+              properties: { moodTags: { type: 'array', items: { type: 'string' } }, queryText: { type: 'string' } },
+            },
+            { moodTags: ['Reflective', 'Calm'], queryText: 'stoic philosophy for daily life' },
+          ),
+          ok: listResp('Book'),
+        }),
+      },
       '/api/recommendations/match': {
         post: op('Recommendations', 'AI mood & query book recommendation matcher', {
           body: reqJson(
@@ -689,6 +700,9 @@ export function buildOpenApiDocument() {
       },
       '/api/reading/vibe-card/{id}': {
         get: op('Reading', 'Get vibe card data for a reading activity', { params: [idParam()], ok: okResp('GenericObject'), errors: [404] }),
+      },
+      '/api/reading/{id}/vibecard': {
+        get: op('Reading', 'Get vibe card data for a reading activity (alias)', { params: [idParam()], ok: okResp('GenericObject'), errors: [404] }),
       },
       '/api/reading': {
         get: op('Reading', 'List current user reading activities', { auth: 'auth', query: pageQueryParams, ok: okResp('ReadingActivity', 'Reading list retrieved', true) }),
@@ -748,6 +762,9 @@ export function buildOpenApiDocument() {
       // Wishlists
       '/api/wishlists/user/{userId}': {
         get: op('Wishlists', 'List public wishlist by userId', { params: [idParam('userId')], ok: listResp('WishlistItem') }),
+      },
+      '/api/wishlists/public/{userId}': {
+        get: op('Wishlists', 'List public wishlist by userId (alias)', { params: [idParam('userId')], ok: listResp('WishlistItem') }),
       },
       '/api/wishlists/username/{username}': {
         get: op('Wishlists', 'List public wishlist by username', { params: [strParam('username')], ok: listResp('WishlistItem') }),
