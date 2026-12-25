@@ -150,4 +150,4 @@ baseUrl tersebut, pada port 3350 dan 3355. Ketik `quit` lalu Enter pada terminal
 API QA setelah selesai agar server, database dan storage run itu dibersihkan.
 Jangan masukkan kredensial fixture ke file environment yang dilacak Git.
 
-Bukti gambar: [index](qa-evidence/2026-11-18/README.md).
+Bukti gambar: [index](../../Documentations/qa-evidence/2026-11-18/README.md).
