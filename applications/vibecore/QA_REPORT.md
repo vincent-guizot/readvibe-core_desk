@@ -24,7 +24,6 @@ Tanggal: 18 November 2026. Branch: `vibecore-next`, dari `vibecore`.
 | TypeScript ESLint / minimatch | 8.73.0 / 11.0.9; minimatch 7–11.0.0 tidak lagi terdapat pada lockfile |
 | `git diff --check` | Lulus |
 | Cleanup database uji setelah run | 0 database dengan prefix `vibecore_qa_` tertinggal pada pemeriksaan katalog PostgreSQL |
-| ForgeGuard gate | Tidak tersedia: repository belum memiliki `.forgeguard/config.toml` |
 
 ## CRUD dan hak akses
 

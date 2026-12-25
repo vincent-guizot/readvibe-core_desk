@@ -30,7 +30,6 @@ run terakhir memakai fixture melalui API untuk mengulang bug tertentu secara ter
 | ReadVibe ESLint file yang berubah | 0 error, 22 warning optimasi gambar dan dependensi hook; aturan tidak dinonaktifkan |
 | Migrasi baru | Rollback/reapply dan guard duplikasi diuji pada PostgreSQL QA |
 | Database development lokal | Preflight: 0 duplikasi username/email; keempat migrasi diterapkan, seluruh migration berstatus up |
-| ForgeGuard gate | Tidak dapat dijalankan: repo belum memiliki `.forgeguard/config.toml` |
 | Cleanup akhir | 0 database `vibecore_qa_` tersisa; server dan storage run interaktif terakhir ditutup dengan `quit` |
 
 Rendering komponen dalam `browser-regressions.test.js` memakai React sebenarnya

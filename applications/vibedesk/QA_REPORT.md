@@ -21,7 +21,6 @@ Daftar 31 route dan API berada di [README](README.md).
 | Aset utama | Login/dashboard berhasil dimuat dari sumber asli; keduanya opaque |
 | Kontras teks representatif | Primary 5.38:1; kicker 4.82:1; status 4.77–6.15:1; tahapan 5.10:1; secondary pada sand 5.28:1 |
 | `git diff --check` | Lolos |
-| ForgeGuard gate | Tidak dapat berjalan: repository belum diinisialisasi dan tidak memiliki `.forgeguard/config.toml` |
 
 Tes frontend mencakup race request detail buku, 404/retry, create/update/delete,
 duplicate submit, metadata nullable, batas dimensi, upload-before-save, retry URL

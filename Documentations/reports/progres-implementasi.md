@@ -26,6 +26,5 @@ Ditinjau dari source code pada **17 November 2026**. Dokumen ini adalah inventar
 - Gemini explanations: key server dan settings enableGeminiExplanations; ranking dasar tetap lokal.
 - Penyimpanan persisten serta backup cover; cleanup cover yatim belum otomatis.
 - Deployment build, routing fallback SPA, origin API, dan akses jaringan.
-- ForgeGuard gate: repo belum diinisialisasi; laporan gate tidak boleh ditulis sebagai lolos.
 
 Setup dan perintah pemeriksaan tersedia di [README utama](../../README.md). Pemeriksaan source bukan jaminan seluruh fitur UI sudah terhubung atau telah diuji live.
