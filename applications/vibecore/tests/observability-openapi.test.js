@@ -83,15 +83,21 @@ test('pagination rejects limit > 100 and includes both canonical and legacy keys
   assert.equal(meta.hasPrevPage, true);
 });
 
-test('exported OpenAPI spec covers 59 paths with valid schemas and security', () => {
+test('exported OpenAPI spec covers 62 paths with valid schemas and security', () => {
   const doc = require('../docs/openapi.json');
   assert.equal(doc.openapi, '3.1.0');
   const paths = Object.keys(doc.paths);
-  assert.equal(paths.length, 59);
+  assert.equal(paths.length, 62);
   assert.ok(doc.paths['/api/health'].get.responses['200']);
   assert.deepEqual(doc.paths['/api/health'].get.security, []);
   assert.ok(doc.paths['/api/monitoring'].get.responses['403']);
   assert.ok(doc.paths['/api/activities'].get.responses['403']);
   assert.ok(doc.paths['/api/books'].post.requestBody);
   assert.ok(doc.paths['/api/auth/login'].post.requestBody);
+  assert.ok(doc.paths['/api/recommendations'].post.requestBody);
+  assert.ok(doc.paths['/api/reading/{id}/vibecard'].get);
+  assert.ok(doc.paths['/api/wishlists/public/{userId}'].get);
+  assert.ok(doc.paths['/api/members/{id}/status'].put.requestBody);
+  assert.ok(doc.paths['/api/moderation/reviews/{id}'].put.requestBody);
+  assert.ok(doc.paths['/api/staff/{id}/role'].put.requestBody);
 });

@@ -667,6 +667,18 @@ export function buildOpenApiDocument() {
       },
 
       // Recommendations
+      '/api/recommendations': {
+        post: op('Recommendations', 'AI mood & query book recommendation matcher (alias)', {
+          body: reqJson(
+            {
+              type: 'object',
+              properties: { moodTags: { type: 'array', items: { type: 'string' } }, queryText: { type: 'string' } },
+            },
+            { moodTags: ['Reflective', 'Calm'], queryText: 'stoic philosophy for daily life' },
+          ),
+          ok: listResp('Book'),
+        }),
+      },
       '/api/recommendations/match': {
         post: op('Recommendations', 'AI mood & query book recommendation matcher', {
           body: reqJson(
@@ -689,6 +701,9 @@ export function buildOpenApiDocument() {
       },
       '/api/reading/vibe-card/{id}': {
         get: op('Reading', 'Get vibe card data for a reading activity', { params: [idParam()], ok: okResp('GenericObject'), errors: [404] }),
+      },
+      '/api/reading/{id}/vibecard': {
+        get: op('Reading', 'Get vibe card data for a reading activity (alias)', { params: [idParam()], ok: okResp('GenericObject'), errors: [404] }),
       },
       '/api/reading': {
         get: op('Reading', 'List current user reading activities', { auth: 'auth', query: pageQueryParams, ok: okResp('ReadingActivity', 'Reading list retrieved', true) }),
@@ -748,6 +763,9 @@ export function buildOpenApiDocument() {
       // Wishlists
       '/api/wishlists/user/{userId}': {
         get: op('Wishlists', 'List public wishlist by userId', { params: [idParam('userId')], ok: listResp('WishlistItem') }),
+      },
+      '/api/wishlists/public/{userId}': {
+        get: op('Wishlists', 'List public wishlist by userId (alias)', { params: [idParam('userId')], ok: listResp('WishlistItem') }),
       },
       '/api/wishlists/username/{username}': {
         get: op('Wishlists', 'List public wishlist by username', { params: [strParam('username')], ok: listResp('WishlistItem') }),
@@ -839,6 +857,20 @@ export function buildOpenApiDocument() {
           ok: okResp('ReadingActivity'),
           errors: [404],
         }),
+        put: op('Moderation', 'Submit moderation decision (PUT alias)', {
+          auth: 'staff',
+          params: [idParam()],
+          body: reqJson({
+            type: 'object',
+            required: ['status', 'reason'],
+            properties: {
+              status: { type: 'string', enum: ['Approved', 'Rejected', 'Flagged', 'Removed'] },
+              reason: { type: 'string' },
+            },
+          }),
+          ok: okResp('ReadingActivity'),
+          errors: [404],
+        }),
       },
 
       // Members
@@ -851,6 +883,13 @@ export function buildOpenApiDocument() {
       },
       '/api/members/{id}/status': {
         patch: op('Members', 'Suspend or activate member', {
+          auth: 'admin',
+          params: [idParam()],
+          body: reqJson({ type: 'object', required: ['status'], properties: { status: { type: 'string', enum: ['Active', 'Suspended'] } } }),
+          ok: okResp('User'),
+          errors: [404],
+        }),
+        put: op('Members', 'Suspend or activate member (PUT alias)', {
           auth: 'admin',
           params: [idParam()],
           body: reqJson({ type: 'object', required: ['status'], properties: { status: { type: 'string', enum: ['Active', 'Suspended'] } } }),
@@ -899,6 +938,19 @@ export function buildOpenApiDocument() {
       },
       '/api/staff/{id}/role': {
         patch: op('Staff', 'Update staff role/status (patch)', {
+          auth: 'admin',
+          params: [idParam()],
+          body: reqJson({
+            type: 'object',
+            properties: {
+              role: { type: 'string', enum: ['Admin', 'Librarian'] },
+              status: { type: 'string', enum: ['Active', 'Suspended'] },
+            },
+          }),
+          ok: okResp('User'),
+          errors: [404, 422],
+        }),
+        put: op('Staff', 'Update staff role/status (PUT alias)', {
           auth: 'admin',
           params: [idParam()],
           body: reqJson({
