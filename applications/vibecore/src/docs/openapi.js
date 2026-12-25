@@ -665,6 +665,7 @@ export function buildOpenApiDocument() {
         }),
         delete: op('Editorial', 'Delete editorial pick', { auth: 'staff', params: [idParam()], ok: okResp('Empty'), errors: [404] }),
       },
+
       // Recommendations
       '/api/recommendations': {
         post: op('Recommendations', 'AI mood & query book recommendation matcher (alias)', {
@@ -856,6 +857,20 @@ export function buildOpenApiDocument() {
           ok: okResp('ReadingActivity'),
           errors: [404],
         }),
+        put: op('Moderation', 'Submit moderation decision (PUT alias)', {
+          auth: 'staff',
+          params: [idParam()],
+          body: reqJson({
+            type: 'object',
+            required: ['status', 'reason'],
+            properties: {
+              status: { type: 'string', enum: ['Approved', 'Rejected', 'Flagged', 'Removed'] },
+              reason: { type: 'string' },
+            },
+          }),
+          ok: okResp('ReadingActivity'),
+          errors: [404],
+        }),
       },
 
       // Members
@@ -868,6 +883,13 @@ export function buildOpenApiDocument() {
       },
       '/api/members/{id}/status': {
         patch: op('Members', 'Suspend or activate member', {
+          auth: 'admin',
+          params: [idParam()],
+          body: reqJson({ type: 'object', required: ['status'], properties: { status: { type: 'string', enum: ['Active', 'Suspended'] } } }),
+          ok: okResp('User'),
+          errors: [404],
+        }),
+        put: op('Members', 'Suspend or activate member (PUT alias)', {
           auth: 'admin',
           params: [idParam()],
           body: reqJson({ type: 'object', required: ['status'], properties: { status: { type: 'string', enum: ['Active', 'Suspended'] } } }),
@@ -916,6 +938,19 @@ export function buildOpenApiDocument() {
       },
       '/api/staff/{id}/role': {
         patch: op('Staff', 'Update staff role/status (patch)', {
+          auth: 'admin',
+          params: [idParam()],
+          body: reqJson({
+            type: 'object',
+            properties: {
+              role: { type: 'string', enum: ['Admin', 'Librarian'] },
+              status: { type: 'string', enum: ['Active', 'Suspended'] },
+            },
+          }),
+          ok: okResp('User'),
+          errors: [404, 422],
+        }),
+        put: op('Staff', 'Update staff role/status (PUT alias)', {
           auth: 'admin',
           params: [idParam()],
           body: reqJson({
